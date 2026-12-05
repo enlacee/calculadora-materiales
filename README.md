@@ -6,7 +6,9 @@ Está hecha con la misma base que el *Cuaderno de la avícola*: el mismo diseño
 
 ## Cómo se usa
 
-1. **Armar**: escribe el cliente y el trabajo. Toca el material (tubo redondo, cuadrado, rectangular, ángulo, platina, plancha, placa drywall, parante, riel, omega u otro). Después elige la medida y el espesor (1.2 · 1.5 · 1.8 · 2.0 mm…) y pon la cantidad (con − y +) y el precio de cada unidad.
+1. **Armar**: escribe el cliente y el trabajo. Toca el material (tubo redondo, cuadrado, rectangular, fierro liso redondo, fierro liso cuadrado, fierro corrugado, ángulo, platina, plancha, placa drywall, parante, riel, omega u otro). Después elige la medida y el espesor (1.2 · 1.5 · 1.8 · 2.0 mm…) y pon la cantidad (con − y +) y el precio de cada unidad.
+   - **Mis materiales**: cada combinación que completas (p. ej. *Tubo cuadrado 3/4" · 1.2 mm · S/ 38*) se guarda sola y aparece en "Agregar material" como un botón amarillo **★ MÍO**, antes de los botones de la plantilla. La próxima vez: **un toque y ya está en el presupuesto**. Así la app se va llenando con los materiales típicos del negocio. Si el material ya está en el presupuesto, el botón dice *✓ Agregado* y te lleva a su fila para cambiar la cantidad (no suma nada a escondidas). Los botones tienen un orden fijo (por tipo y de menor a mayor medida), para que no cambien de lugar.
+   - Cada material va **numerado** (1, 2, 3…) y en una fila compacta de 2 líneas. Para cambiar la medida o el espesor, toca **Cambiar**.
 2. **Gastos extra**: transporte, pintura, almuerzo y gaseosa… con un toque.
 3. La **pizarra amarilla** de abajo muestra el costo de materiales, los extras, el **costo total** y el **presupuesto** (costo × 2 + 10 %).
 4. **Boleta**: es lo que ve el cliente, sin tus costos. Se puede compartir de tres formas:
@@ -17,7 +19,8 @@ Está hecha con la misma base que el *Cuaderno de la avícola*: el mismo diseño
 
 | Necesidad | Cómo la resuelve la app |
 |---|---|
-| El precio del acero cambia cada mes | Recuerda el último precio de cada material (tipo + medida + espesor). Lo muestra punteado con la fecha para que lo confirmes |
+| Materiales que se repiten siempre | Botones ★ MÍO: se crean solos y se agregan con un toque |
+| El precio del acero cambia cada mes | En Guardados › Mis materiales se corrige el precio de cada uno. Si un precio tiene más de un mes, sale punteado para revisarlo |
 | Que el cliente no vea mi ganancia | La boleta solo muestra qué incluye (sin precios) y el total. Los gastos internos (almuerzo, ayudante) no salen, salvo que los marques |
 | Trabajos que se repiten | "Copiar" un presupuesto guardado |
 | Saber cuánto gano | La pizarra y "Enviarme mis costos por WhatsApp" |

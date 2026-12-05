@@ -14,7 +14,8 @@
  *             materiales: [{ id, tipo, medida, espesor, cantidad, precio, sugerido }],
  *             extras: [{ id, nombre, monto }] }
  *   },
- *   precios: { 'cuadrado|1"|1.5 mm': { precio: '45', fecha: '2026-12-04' } },  // último precio usado
+ *   // "Mis materiales": cada combinación completa que se usó, con su último precio
+ *   precios: { 'cuadrado|1"|1.5 mm': { tipo, medida, espesor, precio: '45', fecha: '2026-12-04', usos: 3 } },
  *   ultimos: { cuadrado: { medida: '1"', espesor: '1.5 mm' } }                 // última medida por tipo
  * }
  *
@@ -159,12 +160,70 @@
     return state.precios[clave(m)] || null;
   }
 
+  // Un material está completo cuando tiene medida y, si su tipo lo pide, espesor.
+  function completo(m) {
+    if (!norm(m.medida)) return false;
+    var t = A.catalogo.tipo(m.tipo);
+    return !t.espesores.length || !!norm(m.espesor);
+  }
+
+  // "Mis materiales": cada combinación completa con precio queda guardada y se
+  // vuelve un botón de un toque. Si el precio cambia, se actualiza el guardado.
   function recordarPrecio(state, m) {
-    if (A.calc.num(m.precio) <= 0) return;
-    state.precios[clave(m)] = {
-      precio: String(m.precio), fecha: hoy(),
-      tipo: m.tipo, medida: m.medida || '', espesor: m.espesor || ''
+    if (A.calc.num(m.precio) <= 0 || !completo(m)) return false;
+    var k = clave(m);
+    var previo = state.precios[k];
+    var cambio = !previo || previo.precio !== String(m.precio);
+    state.precios[k] = {
+      precio: String(m.precio),
+      fecha: cambio ? hoy() : previo.fecha,
+      tipo: m.tipo, medida: m.medida || '', espesor: m.espesor || '',
+      usos: previo ? previo.usos || 1 : 1
     };
+    return !previo;
+  }
+
+  function usarMaterial(state, k) {
+    var g = state.precios[k];
+    if (g) g.usos = (g.usos || 1) + 1;
+  }
+
+  function cambiarPrecio(state, k, precio) {
+    var g = state.precios[k];
+    if (!g || A.calc.num(precio) <= 0) return false;
+    g.precio = String(precio);
+    g.fecha = hoy();
+    return true;
+  }
+
+  // Tamaño para ordenar: 1 1/4" → 1.25, 3/4" → 0.75, 20×40 mm → 20, 1.5 mm → 1.5
+  function tamano(s) {
+    s = String(s || '');
+    var m = s.match(/(\d+)\s+(\d+)\/(\d+)/);
+    if (m) return +m[1] + m[2] / m[3];
+    m = s.match(/(\d+)\/(\d+)/);
+    if (m) return m[1] / m[2];
+    var n = parseFloat(s.replace(',', '.'));
+    return isFinite(n) ? n : Infinity;
+  }
+
+  // Lista de "Mis materiales" agrupada por tipo (en el orden del catálogo) y,
+  // dentro de cada tipo, de menor a mayor medida y espesor. El orden es fijo
+  // a propósito: los botones no cambian de lugar al usarlos.
+  function misMateriales(state) {
+    var grupos = [];
+    A.catalogo.TIPOS.forEach(function (t) {
+      var items = Object.keys(state.precios)
+        .filter(function (k) { return state.precios[k].tipo === t.id; })
+        .map(function (k) { return Object.assign({ clave: k }, state.precios[k]); })
+        .sort(function (a, b) {
+          return tamano(a.medida) - tamano(b.medida) ||
+            tamano(a.espesor) - tamano(b.espesor) ||
+            String(a.medida).localeCompare(String(b.medida), 'es');
+        });
+      if (items.length) grupos.push({ tipo: t, items: items });
+    });
+    return grupos;
   }
 
   function olvidarPrecio(state, k) { delete state.precios[k]; }
@@ -189,6 +248,7 @@
     duplicar: duplicar, borrar: borrar, lista: lista,
     clave: clave, precioGuardado: precioGuardado, recordarPrecio: recordarPrecio,
     olvidarPrecio: olvidarPrecio, recordarMedida: recordarMedida,
+    completo: completo, usarMaterial: usarMaterial, cambiarPrecio: cambiarPrecio, misMateriales: misMateriales,
     exportar: exportar, importar: importar
   };
 })(window.Cruz = window.Cruz || {});

@@ -891,3 +891,182 @@ body:not([data-vista="armar"]) .pizarra { display: none; }
   .boleta { box-shadow: none; border: 1px solid var(--linea); border-radius: 0; }
   .b-total strong { font-size: 2.25rem; }
 }
+
+/* ---------- Botones ★ MÍO: materiales creados por el usuario ---------- */
+/* Mismo tamaño que los de la plantilla, pero en amarillo de obra con etiqueta. */
+.boton-mio {
+  position: relative;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: .1rem;
+  padding: 1.35rem .55rem .45rem;
+  border-color: #D9A800;
+  background: var(--obra-claro);
+  text-align: left;
+}
+.boton-mio:hover { border-color: var(--tinta); background: #FFF0BF; }
+.mio-etiqueta {
+  position: absolute;
+  top: .35rem; left: .45rem;
+  padding: .05rem .4rem;
+  border-radius: 1rem;
+  background: var(--obra);
+  color: var(--tinta);
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 1.3;
+}
+.mio-medida {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  font-family: var(--letra-numeros);
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.1;
+}
+.boton-mio .mio-medida svg { width: 1.05rem; height: 1.05rem; stroke-width: 2.2; }
+.mio-precio { font-size: .8125rem; font-weight: 500; color: var(--tinta-suave); }
+/* Ya está en el presupuesto: se apaga y lo dice */
+.boton-mio.ya { background: #EEF3F6; border-color: var(--linea); border-style: dashed; }
+.boton-mio.ya .mio-etiqueta { background: var(--verde); color: #fff; }
+
+/* Fila recién agregada o señalada */
+.material.resaltada { animation: resaltar 1.6s ease-out; }
+@keyframes resaltar {
+  0%, 35% { background: var(--obra-claro); box-shadow: 0 0 0 3px var(--obra); }
+  100% { background: #fff; box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .material.resaltada { animation: none; box-shadow: 0 0 0 3px var(--obra); }
+}
+
+/* Mis materiales en Guardados: precio editable */
+.precio-campo { width: 6.5rem; }
+.precio-campo input {
+  width: 100%;
+  min-height: var(--toque);
+  padding: .3rem .5rem .3rem 1.65rem;
+  border: 1.5px solid var(--linea);
+  border-radius: .55rem;
+  background: #fff;
+}
+.precio-campo input:focus { outline: none; border-color: var(--tinta); box-shadow: 0 0 0 3px rgba(16, 49, 79, .18); }
+.precio.viejo .precio-campo input { border-color: #B98A00; border-style: dashed; background: #FFF9E6; }
+.precio .g-datos strong { white-space: normal; overflow: visible; }
+.precio { padding: .35rem 0; }
+.precio-campo { width: 5.75rem; }
+.sin-corte { white-space: nowrap; }
+
+/* ---------- Fila de material compacta y numerada ---------- */
+/* Cerrada: 2 líneas (n° + material · medida · espesor / cantidad, precio e importe).
+   Abierta (.abierta): también la medida y los botones de espesor. */
+.material { gap: .35rem; padding: .4rem .5rem .45rem; }
+.mat-cabeza { gap: .35rem; }
+.m-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 1.6rem; height: 1.6rem;
+  padding: 0 .3rem;
+  border-radius: 1rem;
+  background: var(--tinta);
+  color: #fff;
+  font-family: var(--letra-numeros);
+  font-weight: 700;
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.m-resumen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: var(--toque);
+  padding: .2rem .3rem;
+  border: 0;
+  border-radius: .5rem;
+  background: none;
+  text-align: left;
+}
+.m-resumen:hover { background: #F2F6F9; }
+.m-resumen .m-nombre { flex: 1; min-width: 0; display: flex; align-items: center; gap: .35rem; font-size: 1rem; }
+.m-texto { min-width: 0; line-height: 1.2; }
+.m-texto strong { font-weight: 600; }
+.m-detalle { font-family: var(--letra-numeros); font-weight: 700; font-size: 1.0625rem; white-space: nowrap; }
+.m-cambiar {
+  flex: none;
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.material .quitar { width: 2.5rem; height: var(--toque); }
+
+.mat-elegir { display: none; gap: .45rem; padding: .1rem 0 .2rem; }
+.material.abierta .mat-elegir { display: grid; }
+.material.abierta { border-color: var(--tinta); }
+.m-listo { justify-self: end; min-width: 6rem; }
+
+.material .mat-numeros {
+  grid-template-columns: 7.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+}
+.material .pasos input {
+  width: 100%;
+  min-height: calc(var(--toque) - 3px);
+  border: 0;
+  text-align: center;
+  padding: .2rem;
+  background: #fff;
+}
+.material .pasos input:focus { outline: none; }
+.material .con-moneda input {
+  width: 100%;
+  min-height: var(--toque);
+  padding: .3rem 2rem .3rem 1.65rem;
+  border: 1.5px solid var(--linea);
+  border-radius: .55rem;
+  background: #fff;
+}
+.material .con-moneda input:focus { outline: none; border-color: var(--tinta); box-shadow: 0 0 0 3px rgba(16, 49, 79, .18); }
+.material .con-moneda input.sugerido { border-style: dashed; border-color: #B98A00; background: #FFF9E6; }
+.con-cu::after {
+  content: 'c/u';
+  position: absolute; top: 50%; right: .5rem;
+  transform: translateY(-50%);
+  color: var(--tinta-suave);
+  font-size: .75rem;
+  pointer-events: none;
+}
+.material .m-importe { font-size: 1.25rem; text-align: right; min-width: 4.75rem; }
+.material .m-unidad { padding: 0; font-size: .75rem; margin-top: -.15rem; }
+.material:not(.abierta) .m-unidad { display: none; }
+
+/* Contador junto al título "Materiales" */
+.cuenta {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem; height: 1.5rem;
+  padding: 0 .35rem;
+  margin-left: .2rem;
+  border-radius: 1rem;
+  background: var(--obra);
+  font-family: var(--letra-numeros);
+  font-size: 1rem;
+  font-weight: 700;
+  vertical-align: .1em;
+}
+
+@media (max-width: 23rem) {
+  .material .mat-numeros { grid-template-columns: 7.25rem minmax(0, 1fr); }
+  .material .m-importe { grid-column: 1 / -1; }
+}
+
+/* Íconos de fierro macizo: el perfil va relleno (el tubo, hueco) */
+svg .relleno { fill: var(--acero); stroke: none; }
+.boton-mio.ya svg .relleno { fill: var(--tinta-suave); }

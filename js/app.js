@@ -47,6 +47,10 @@
     parante: '<path d="M17 8V4.5H7v15h10V16"/>',
     riel: '<path d="M5 5v14h14V5"/>',
     omega: '<path d="M2.5 17H7V7h10v10h4.5"/>',
+    // Fierro macizo: relleno, para no confundirlo con el tubo (hueco)
+    liso_redondo: '<circle class="relleno" cx="12" cy="12" r="7.5"/>',
+    liso_cuadrado: '<rect class="relleno" x="5" y="5" width="14" height="14" rx="1"/>',
+    corrugado: '<rect class="relleno" x="9" y="2" width="6" height="20" rx="1.5"/><path d="M6.5 6.5l11 2.5M6.5 11.5l11 2.5M6.5 16.5l11 2.5"/>',
     otro: '<path d="M12 5v14M5 12h14"/>'
   };
   var icono = function (id) {
@@ -144,6 +148,7 @@
   }
 
   function cambiarVista(v) {
+    if (consolidar()) guardar();
     vista = v;
     document.body.dataset.vista = v;
     $$('.pestanas button').forEach(function (b) {
@@ -186,27 +191,152 @@
       extras.appendChild(li);
     });
 
+    pintarMisMateriales();
     pintarTotales();
+  }
+
+  // ---------- Mis materiales: lo que ya usó, a un toque ----------
+  var DIAS_PRECIO_VIEJO = 30;
+
+  function precioViejo(g) {
+    return g.fecha < sumarDias(store.hoy(), -DIAS_PRECIO_VIEJO);
+  }
+
+  // Guarda en "Mis materiales" las filas completas con precio escrito a mano.
+  // Se llama en momentos "seguros" (al escribir el precio, al agregar otro
+  // material, al cambiar de pestaña) para no guardar combinaciones a medio elegir.
+  function consolidar() {
+    var nuevos = 0;
+    // Solo crea los que no existen: el precio de uno ya guardado cambia solo
+    // cuando se escribe a mano (en su fila o en Guardados), nunca por una fila vieja.
+    p().materiales.forEach(function (m) {
+      if (!m.sugerido && !store.precioGuardado(state, m) && store.recordarPrecio(state, m)) nuevos++;
+    });
+    return nuevos;
+  }
+
+  function enPresupuesto(k) {
+    return p().materiales.some(function (m) { return store.clave(m) === k; });
+  }
+
+  function textoItem(g) {
+    if (g.tipo === 'otro') return g.medida;
+    return [String(g.medida || '').replace(' mm', ''), String(g.espesor || '').replace(' mm', '')].filter(Boolean).join(' · ');
+  }
+
+  // "Agregar material": primero los materiales que creó el usuario (★ MÍO, un toque
+  // y quedan agregados con medida, espesor y precio), después la plantilla base.
+  function pintarMisMateriales() {
+    var mios = [];
+    store.misMateriales(state).forEach(function (gr) { mios = mios.concat(gr.items); });
+    $('#tAgregarAyuda').textContent = mios.length ? '· ★ = tus materiales, un toque y listo' : '';
+    var htmlMios = mios.map(function (g) {
+      var ya = enPresupuesto(g.clave);
+      var t = catalogo.tipo(g.tipo);
+      var tipoCorto = t.id === 'otro' ? 'Otro' : t.corto || t.nombre.replace(/^Tubo /, '').replace(/^\w/, function (c) { return c.toUpperCase(); });
+      return '<button type="button" class="boton-tipo boton-mio' + (ya ? ' ya' : '') + '" data-clave="' + esc(g.clave) + '"' +
+        ' aria-label="' + esc('Mi material: ' + nombreMaterial(g) + ', ' + fmtSoles(calc.num(g.precio)) +
+          (ya ? ', ya está en el presupuesto' : ', agregar')) + '">' +
+        '<span class="mio-etiqueta" aria-hidden="true">' + (ya ? '✓ Agregado' : '★ MÍO') + '</span>' +
+        '<span class="mio-medida">' + icono(t.id) + esc(textoItem(g)) + '</span>' +
+        '<span class="mio-precio">' + esc(tipoCorto) + ' · <span class="sin-corte">' + fmtSoles(calc.num(g.precio)).replace('.00', '') + '</span></span></button>';
+    }).join('');
+    var htmlBase = catalogo.TIPOS.map(function (t) {
+      return '<button type="button" class="boton-tipo" data-tipo="' + t.id + '" data-grupo="' + t.grupo + '">' +
+        icono(t.id) + '<span>' + esc(t.id === 'otro' ? 'Otro' : t.nombre) + '</span></button>';
+    }).join('');
+    $('#botonesTipo').innerHTML = htmlMios + htmlBase;
+  }
+
+  function resaltarFila(id) {
+    var li = $('#listaMateriales [data-id="' + CSS.escape(id) + '"]');
+    if (!li) return null;
+    li.classList.remove('resaltada');
+    void li.offsetWidth; // reinicia la animación
+    li.classList.add('resaltada');
+    return li;
+  }
+
+  function agregarDesdeMis(k) {
+    if (consolidar()) guardar();
+    var g = state.precios[k];
+    if (!g) return;
+    var pr = p();
+    var ya = pr.materiales.find(function (m) { return store.clave(m) === k; });
+    if (ya) {
+      // Ya está: no se suma nada a escondidas. Se lleva a su fila para cambiar la cantidad ahí.
+      var fila = resaltarFila(ya.id);
+      if (fila) {
+        fila.scrollIntoView({ block: 'center', behavior: suave() });
+        $('[data-accion="mas"]', fila).focus({ preventScroll: true });
+      }
+      avisar('Ya está en el presupuesto. Cambia la cantidad en su fila.');
+      return;
+    }
+    var m = { id: store.id(), tipo: g.tipo, medida: g.medida, espesor: g.espesor,
+      cantidad: '1', precio: g.precio, sugerido: precioViejo(g) };
+    store.usarMaterial(state, k);
+    store.recordarMedida(state, m);
+    pr.materiales.push(m);
+    guardar();
+    pintarArmar();
+    pintarTitulo();
+    resaltarFila(m.id);
+    var boton = $('#botonesTipo [data-clave="' + CSS.escape(k) + '"]');
+    if (boton) boton.focus({ preventScroll: true });
+    avisar('Agregaste ' + nombreMaterial(m) + '.', function () {
+      var i = pr.materiales.indexOf(m);
+      if (i >= 0) pr.materiales.splice(i, 1);
+      if (state.precios[k]) state.precios[k].usos = Math.max(1, (state.precios[k].usos || 1) - 1);
+      guardar();
+      pintarArmar();
+      pintarTitulo();
+    });
+  }
+
+  function suave() {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  }
+
+  // Filas abiertas a mano con "Cambiar" (o recién creadas desde la plantilla).
+  // No se guarda: al volver a abrir la app, todas las filas completas salen cerradas.
+  var abiertas = {};
+
+  function filaAbierta(m) {
+    return !store.completo(m) || !!abiertas[m.id];
   }
 
   function pintarFilaMaterial(li, m) {
     var t = catalogo.tipo(m.tipo);
     var esOtro = t.id === 'otro';
+    var n = p().materiales.indexOf(m) + 1;
+    var abierta = filaAbierta(m);
     li.dataset.tipo = t.id;
-    $('.m-nombre', li).innerHTML = icono(t.id) + '<span>' + esc(esOtro ? 'Otro material' : t.nombre) + '</span>';
-    $('.m-unidad', li).textContent = esOtro ? '' : 'Precio por ' + t.unidad;
+    li.classList.toggle('abierta', abierta);
+    $('.m-num', li).textContent = n;
+
+    var titulo = esOtro ? (m.medida || 'Otro material') : t.nombre;
+    var detalle = esOtro ? '' : [m.medida, m.espesor].filter(Boolean).join(' · ');
+    $('.m-nombre', li).innerHTML = icono(t.id) + '<span class="m-texto"><strong>' + esc(titulo) + '</strong>' +
+      (detalle ? ' <span class="m-detalle">' + esc(detalle) + '</span>' : '') + '</span>';
+    var resumen = $('.m-resumen', li);
+    resumen.setAttribute('aria-expanded', String(abierta));
+    resumen.setAttribute('aria-label', 'Material ' + n + ': ' + nombreMaterial(m) + (abierta ? '' : '. Tocar para cambiar medida o espesor'));
+    $('.m-cambiar', li).hidden = abierta;
+    $('.m-listo', li).hidden = !store.completo(m);
+
+    $('.m-unidad', li).textContent = esOtro ? '' : 'Cantidad en ' + t.unidad.replace(/^(\w+)/, '$1s').replace('placas 1.22×2.44', 'placas') + ' · precio de cada uno';
     $('.m-etiqueta-medida', li).textContent = esOtro ? 'Qué material' : 'Medida';
     var medida = $('.m-medida', li);
     medida.value = m.medida;
     medida.setAttribute('list', 'dl-' + t.id);
     medida.placeholder = esOtro ? 'Ej.: Tornillos, masilla…' : 'Escribe o elige';
     $('.m-cantidad', li).value = m.cantidad;
-    $('.m-etiqueta-cantidad', li).textContent = esOtro ? 'Cantidad' : 'Cantidad (' + t.unidad.replace(/ de .*/, 's').replace(/^placa.*/, 'placas') + ')';
     var precio = $('.m-precio', li);
     precio.value = m.precio;
     precio.classList.toggle('sugerido', !!m.sugerido);
     $('.m-importe', li).textContent = fmtSoles(calc.importe(m));
-    $('.quitar', li).setAttribute('aria-label', 'Quitar ' + nombreMaterial(m));
+    $('.quitar', li).setAttribute('aria-label', 'Quitar el material ' + n + ': ' + nombreMaterial(m));
 
     var caja = $('.mat-espesor', li);
     caja.hidden = !t.espesores.length;
@@ -220,7 +350,8 @@
     var g = store.precioGuardado(state, m);
     if (m.sugerido && g) {
       nota.hidden = false;
-      nota.textContent = 'Último precio que usaste (' + fechaCorta(g.fecha) + '). Si subió, cámbialo.';
+      nota.textContent = (precioViejo(g) ? 'Precio de hace más de un mes (' : 'Último precio que usaste (') +
+        fechaCorta(g.fecha) + '). Si subió, cámbialo.';
     } else {
       nota.hidden = true;
     }
@@ -237,6 +368,9 @@
       ? textoFormula() + ' · ganas ' + fmtSoles(r.ganancia)
       : 'Costo ' + textoFormula();
     $('#totMateriales').textContent = pr.materiales.length ? fmtSoles(r.materiales) : '';
+    var cuenta = $('#cuentaMateriales');
+    cuenta.hidden = !pr.materiales.length;
+    cuenta.textContent = pr.materiales.length;
     $('#totExtras').textContent = pr.extras.length ? fmtSoles(r.extras) : '';
     $('#enviarCostos').href = 'https://wa.me/?text=' + encodeURIComponent(textoCostos());
   }
@@ -266,17 +400,22 @@
   }
 
   function agregarMaterial(tipoId) {
+    consolidar();
     var ult = state.ultimos[tipoId] || {};
     var m = { id: store.id(), tipo: tipoId, medida: ult.medida || '', espesor: ult.espesor || '',
       cantidad: '1', precio: '', sugerido: false };
     aplicarPrecioGuardado(m);
+    // Al crear desde la plantilla se quiere una combinación nueva: la fila nace abierta.
+    // Las demás filas completas se cierran para que la lista siga compacta.
+    abiertas = {};
+    abiertas[m.id] = true;
     p().materiales.push(m);
     guardar();
     pintarArmar();
     pintarTitulo();
     var li = $('#listaMateriales').lastElementChild;
     if (li) {
-      li.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      li.scrollIntoView({ block: 'center', behavior: suave() });
       var foco = !m.medida ? $('.m-medida', li) : !m.precio ? $('.m-precio', li) : $('.m-cantidad', li);
       foco.focus({ preventScroll: true });
       if (foco.select) foco.select();
@@ -323,12 +462,15 @@
     var m = materialDeFila(li);
     if (!m) return;
     if (e.target.classList.contains('m-precio')) {
-      store.recordarPrecio(state, m);
+      if (!m.sugerido) store.recordarPrecio(state, m);
+      pintarMisMateriales();
     } else if (e.target.classList.contains('m-medida')) {
       m.medida = e.target.value.replace(/\s+/g, ' ').trim();
+      if (!catalogo.tipo(m.tipo).espesores.length && store.completo(m)) delete abiertas[m.id];
       store.recordarMedida(state, m);
       aplicarPrecioGuardado(m);
       pintarFilaMaterial(li, m);
+      pintarMisMateriales();
       pintarTotales();
     }
     guardar();
@@ -342,13 +484,26 @@
 
     if (b.dataset.espesor) {
       m.espesor = store.norm(m.espesor) === store.norm(b.dataset.espesor) ? '' : b.dataset.espesor;
+      if (m.espesor && store.completo(m)) delete abiertas[m.id];
       store.recordarMedida(state, m);
       aplicarPrecioGuardado(m);
       guardar();
       pintarFilaMaterial(li, m);
+      pintarMisMateriales();
       pintarTotales();
-      var chip = $('[data-espesor="' + CSS.escape(b.dataset.espesor) + '"]', li);
-      if (chip) chip.focus();
+      var foco = filaAbierta(m) ? $('[data-espesor="' + CSS.escape(b.dataset.espesor) + '"]', li)
+        : (calc.num(m.precio) > 0 ? $('.m-resumen', li) : $('.m-precio', li));
+      if (foco) foco.focus();
+      return;
+    }
+    if (b.dataset.accion === 'editar' || b.dataset.accion === 'listo') {
+      if (b.dataset.accion === 'listo' || abiertas[m.id]) delete abiertas[m.id];
+      else abiertas[m.id] = true;
+      if (b.dataset.accion === 'listo' && consolidar()) guardar();
+      pintarFilaMaterial(li, m);
+      pintarMisMateriales();
+      if (filaAbierta(m)) $('.m-medida', li).focus();
+      else $('.m-resumen', li).focus();
       return;
     }
     if (b.dataset.accion === 'mas' || b.dataset.accion === 'menos') {
@@ -406,6 +561,7 @@
   }
 
   function nuevo() {
+    if (consolidar()) guardar();
     var antes = p();
     if (store.vacio(antes)) {
       avisar('Este presupuesto ya está en blanco.');
@@ -598,8 +754,8 @@
     if (pr.materiales.length) {
       l.push('');
       l.push('Materiales:');
-      pr.materiales.forEach(function (m) {
-        l.push('• ' + fmtNum(calc.num(m.cantidad)) + ' × ' + nombreMaterial(m) + ' a ' + fmtSoles(calc.num(m.precio)) +
+      pr.materiales.forEach(function (m, i) {
+        l.push((i + 1) + '. ' + fmtNum(calc.num(m.cantidad)) + ' × ' + nombreMaterial(m) + ' a ' + fmtSoles(calc.num(m.precio)) +
           ' = ' + fmtSoles(calc.importe(m)));
       });
     }
@@ -681,25 +837,14 @@
     $('#aEjemplo').innerHTML = esc(txt) + '<strong>' + fmtSoles(pc.final) + '</strong>';
   }
 
-  function pintarPrecios() {
-    var ul = $('#listaPrecios');
-    var claves = Object.keys(state.precios).sort(function (a, b) {
-      return nombreMaterial(state.precios[a]).localeCompare(nombreMaterial(state.precios[b]), 'es');
-    });
-    if (!claves.length) {
-      ul.innerHTML = '<li class="vacio">Aparecen aquí cuando escribes el precio de un material.</li>';
-      return;
+  // Si el presupuesto abierto está vacío y es el último número, se descarta
+  // para no dejar números sueltos al abrir o copiar otro.
+  function descartarBlanco() {
+    var abierto = state.presupuestos[state.actual];
+    if (abierto && store.vacio(abierto) && abierto.numero === state.contador) {
+      delete state.presupuestos[abierto.id];
+      state.contador -= 1;
     }
-    var hace = sumarDias(store.hoy(), -30);
-    ul.innerHTML = claves.map(function (k) {
-      var g = state.precios[k];
-      var viejo = g.fecha < hace;
-      return '<li class="precio' + (viejo ? ' viejo' : '') + '" data-clave="' + esc(k) + '">' +
-        '<div class="g-datos"><strong>' + esc(nombreMaterial(g)) + '</strong>' +
-        '<span>' + (viejo ? 'Hace más de un mes · ' : '') + esc(fechaCorta(g.fecha)) + '</span></div>' +
-        '<strong class="g-total">' + fmtSoles(calc.num(g.precio)) + '</strong>' +
-        '<button type="button" class="quitar" data-accion="olvidar" aria-label="Olvidar el precio de ' + esc(nombreMaterial(g)) + '">×</button></li>';
-    }).join('');
   }
 
   function alTocarGuardados(e) {
@@ -708,21 +853,12 @@
     if (!b || !li) return;
     var pid = li.dataset.id;
     if (b.dataset.accion === 'abrir') {
-      // Si el abierto estaba vacío, se descarta para no dejar números sueltos.
-      var abierto = state.presupuestos[state.actual];
-      if (abierto && abierto.id !== pid && store.vacio(abierto) && abierto.numero === state.contador) {
-        delete state.presupuestos[abierto.id];
-        state.contador -= 1;
-      }
+      if (state.actual !== pid) descartarBlanco();
       store.abrir(state, pid);
       guardar();
       cambiarVista('armar');
     } else if (b.dataset.accion === 'copiar') {
-      var abierto2 = state.presupuestos[state.actual];
-      if (abierto2 && store.vacio(abierto2) && abierto2.numero === state.contador) {
-        delete state.presupuestos[abierto2.id];
-        state.contador -= 1;
-      }
+      descartarBlanco();
       var nuevoP = store.duplicar(state, pid);
       guardar();
       cambiarVista('armar');
@@ -731,6 +867,43 @@
       var pr = state.presupuestos[pid];
       confirmar('¿Borrar el presupuesto ' + numero(pr) + (pr.cliente ? ' de ' + pr.cliente : '') + '?', 'Borrar', true)
         .then(function (ok) { if (ok) borrarConDeshacer(pid); });
+    }
+  }
+
+  // "Mis materiales" en Guardados: corregir precios cuando sube el acero, o borrar.
+  function pintarPrecios() {
+    var ul = $('#listaPrecios');
+    var grupos = store.misMateriales(state);
+    if (!grupos.length) {
+      ul.innerHTML = '<li class="vacio">Aparecen aquí cuando pones medida, espesor y precio a un material.</li>';
+      return;
+    }
+    ul.innerHTML = grupos.map(function (gr) {
+      return gr.items.map(function (g) {
+        var viejo = precioViejo(g);
+        var usos = g.usos || 1;
+        return '<li class="precio' + (viejo ? ' viejo' : '') + '" data-clave="' + esc(g.clave) + '">' +
+          '<div class="g-datos"><strong>' + esc(nombreMaterial(g)) + '</strong>' +
+          '<span>' + (viejo ? 'Precio de hace más de un mes · ' : 'Precio del ') + esc(fechaCorta(g.fecha)) +
+          ' · usado ' + usos + (usos === 1 ? ' vez' : ' veces') + '</span></div>' +
+          '<span class="con-moneda precio-campo"><input type="text" inputmode="decimal" autocomplete="off" value="' + esc(g.precio) + '"' +
+          ' aria-label="Precio de ' + esc(nombreMaterial(g)) + '"></span>' +
+          '<button type="button" class="quitar" data-accion="olvidar" aria-label="Borrar ' + esc(nombreMaterial(g)) + ' de mis materiales">×</button></li>';
+      }).join('');
+    }).join('');
+  }
+
+  function alCambiarPrecioGuardado(e) {
+    var li = e.target.closest('.precio');
+    if (!li) return;
+    var k = li.dataset.clave;
+    if (store.cambiarPrecio(state, k, e.target.value)) {
+      guardar();
+      pintarPrecios();
+      avisar('Precio actualizado. Se usará en los próximos presupuestos.');
+    } else {
+      e.target.value = state.precios[k] ? state.precios[k].precio : '';
+      avisar('Escribe un precio mayor que cero.');
     }
   }
 
@@ -743,12 +916,13 @@
     store.olvidarPrecio(state, k);
     guardar();
     pintarPrecios();
-    avisar('Olvidé el precio de ' + nombreMaterial(g) + '.', function () {
+    avisar('Quitaste ' + nombreMaterial(g) + ' de tus materiales.', function () {
       state.precios[k] = g;
       guardar();
       pintarPrecios();
     });
   }
+
 
   // ---------- copia de seguridad ----------
   function exportar() {
@@ -791,10 +965,6 @@
       }).join('') + '</datalist>';
     }).join('');
 
-    $('#botonesTipo').innerHTML = catalogo.TIPOS.map(function (t) {
-      return '<button type="button" class="boton-tipo" data-tipo="' + t.id + '" data-grupo="' + t.grupo + '">' +
-        icono(t.id) + '<span>' + esc(t.id === 'otro' ? 'Otro' : t.nombre) + '</span></button>';
-    }).join('');
     $('#chipsExtras').innerHTML = catalogo.EXTRAS.map(function (n) {
       return '<button type="button" class="chip" data-extra="' + esc(n) + '">+ ' + esc(n) + '</button>';
     }).join('') + '<button type="button" class="chip chip-otro" data-extra="">+ Otro gasto</button>';
@@ -807,8 +977,10 @@
     ['#cCliente', '#cCelular', '#cTrabajo'].forEach(function (s) { $(s).addEventListener('input', alEscribirCliente); });
 
     $('#botonesTipo').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-tipo]');
-      if (b) agregarMaterial(b.dataset.tipo);
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.clave) agregarDesdeMis(b.dataset.clave);
+      else if (b.dataset.tipo) agregarMaterial(b.dataset.tipo);
     });
     $('#chipsExtras').addEventListener('click', function (e) {
       var b = e.target.closest('[data-extra]');
@@ -851,6 +1023,10 @@
     // Guardados
     $('#listaGuardados').addEventListener('click', alTocarGuardados);
     $('#listaPrecios').addEventListener('click', alTocarPrecios);
+    $('#listaPrecios').addEventListener('change', alCambiarPrecioGuardado);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden' && consolidar()) guardar();
+    });
     $('#aMult').addEventListener('input', function () { state.ajustes.multiplicador = this.value; guardar(); pintarEjemplo(); pintarTotales(); });
     $('#aPct').addEventListener('input', function () { state.ajustes.porcentaje = this.value; guardar(); pintarEjemplo(); pintarTotales(); });
     $$('.segmento button').forEach(function (b) {

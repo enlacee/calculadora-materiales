@@ -4,6 +4,7 @@
  * Para agregar un material nuevo, copia una línea y cambia los datos:
  *   id         clave corta (sin espacios). No cambiarla después: se usa para recordar precios.
  *   nombre     como se muestra en la app y en la boleta.
+ *   corto      (opcional) nombre corto para los botones ★ MÍO.
  *   plural     para la boleta ("4 tubos redondos …").
  *   unidad     cómo se compra (aparece junto a la cantidad).
  *   medidas    sugerencias del campo Medida (igual se puede escribir otra).
@@ -27,6 +28,16 @@
       medidas: ['1/2"', '3/4"', '1"', '1 1/4"', '1 1/2"', '2"', '2 1/2"', '3"', '4"'], espesores: MM_TUBO },
     { id: 'rectangular', nombre: 'Tubo rectangular', plural: 'tubos rectangulares', unidad: 'tubo de 6 m', grupo: 'metal',
       medidas: ['20×40 mm', '25×50 mm', '30×50 mm', '40×60 mm', '40×80 mm', '50×100 mm', '50×150 mm'], espesores: MM_TUBO },
+    // Fierro macizo: no lleva espesor, solo medida.
+    { id: 'liso_redondo', nombre: 'Fierro liso redondo', corto: 'Fierro redondo', plural: 'fierros lisos redondos',
+      unidad: 'varilla de 6 m', grupo: 'metal',
+      medidas: ['1/4"', '3/8"', '1/2"', '5/8"', '3/4"', '1"'], espesores: [] },
+    { id: 'liso_cuadrado', nombre: 'Fierro liso cuadrado', corto: 'Fierro cuadrado', plural: 'fierros lisos cuadrados',
+      unidad: 'varilla de 6 m', grupo: 'metal',
+      medidas: ['3/8"', '1/2"', '5/8"', '3/4"', '1"'], espesores: [] },
+    { id: 'corrugado', nombre: 'Fierro corrugado', corto: 'Corrugado', plural: 'fierros corrugados',
+      unidad: 'varilla de 9 m', grupo: 'metal',
+      medidas: ['6 mm', '8 mm', '3/8"', '12 mm', '1/2"', '5/8"', '3/4"', '1"'], espesores: [] },
     { id: 'angulo', nombre: 'Ángulo', plural: 'ángulos', unidad: 'barra de 6 m', grupo: 'metal',
       medidas: ['3/4"', '1"', '1 1/4"', '1 1/2"', '2"', '2 1/2"'], espesores: PULG_PERFIL },
     { id: 'platina', nombre: 'Platina', plural: 'platinas', unidad: 'barra de 6 m', grupo: 'metal',

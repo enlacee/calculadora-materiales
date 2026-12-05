@@ -9,7 +9,12 @@ Marcelo, de **Estructuras Metálicas Cruz** (estructuras metálicas y drywall, P
 - Costo total = materiales (cantidad × precio c/u) + gastos extra (transporte, pintura, almuerzo…).
 - **Presupuesto al cliente = costo total × 2 + 10 % del costo total** (S/ 1,000 → S/ 2,100). El × y el % se pueden cambiar en Guardados; también se puede restar el % en vez de sumarlo.
   - ⚠️ Pendiente de confirmar con el cliente: ¿es + 10 % (2,100) o − 10 % (1,900)? Por defecto: suma.
-- El precio del acero cambia cada mes: la app recuerda el último precio por material (tipo + medida + espesor) y lo muestra punteado ("sugerido") para que se confirme.
+- **Mis materiales** (`state.precios`, clave `tipo|medida|espesor`): cada combinación completa con precio escrito a mano se guarda sola y se vuelve un botón **★ MÍO** (amarillo) dentro de la cuadrícula "Agregar material", antes de los botones de la plantilla (decisión del usuario). Orden fijo: tipo del catálogo y luego medida/espesor de menor a mayor (`tamano()`), para que los botones no se muevan al usarlos. `usos` se cuenta pero no reordena.
+  - Se crean en momentos seguros (`consolidar()`: al escribir el precio, al agregar otro material, al cambiar de pestaña), nunca al tocar un espesor, para no guardar combinaciones a medio elegir.
+  - `consolidar()` solo crea; nunca pisa el precio de uno existente. El precio cambia solo si se escribe a mano (en la fila o en Guardados › Mis materiales).
+  - Tocar uno que ya está en el presupuesto NO suma +1 ni duplica: el botón muestra "✓ Agregado" y lleva a la fila (decisión del usuario: nada oculto).
+- **Fila de material compacta y numerada** (1, 2, 3… y contador junto a "Materiales"): cerrada = 2 líneas (n° + material · medida · espesor / cantidad − + · precio c/u · importe). Se abre mientras falta medida/espesor, al crear desde la plantilla o con "Cambiar"; se cierra sola al elegir el espesor o con "Listo". El estado abierto (`abiertas`) no se guarda. El resumen de costos por WhatsApp también va numerado (para pedir cotización al proveedor).
+- El precio del acero cambia cada mes: precios con más de 30 días salen punteados ("sugerido") para que se confirmen.
 - El cliente **nunca** ve costos ni ganancia: la boleta solo muestra lo que incluye (sin precios) y el total. Los gastos extra salen en "Incluye" solo si se marcan (por defecto: Transporte y Pintura).
 - La boleta se comparte de tres formas: captura de pantalla (vista "Para captura"), imprimir/PDF (A5) y texto por WhatsApp. Se dejaron las tres para ver cuál le sirve más.
 
