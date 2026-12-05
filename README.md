@@ -4,6 +4,11 @@ App web para el celular. Sirve para sacar en un minuto el costo de materiales y 
 
 Está hecha con la misma base que el *Cuaderno de la avícola*: el mismo diseño, la pizarra amarilla siempre a la vista, funciona sin internet y se puede instalar como app.
 
+
+## MVP preview
+
+![preview calculadora de materiales](./docs/README/01-preview.png)
+
 ## Cómo se usa
 
 1. **Armar**: escribe el cliente y el trabajo. Toca el material (tubo redondo, cuadrado, rectangular, fierro liso redondo, fierro liso cuadrado, fierro corrugado, ángulo, platina, plancha, placa drywall, parante, riel, omega u otro). Después elige la medida y el espesor (1.2 · 1.5 · 1.8 · 2.0 mm…) y pon la cantidad (con − y +) y el precio de cada unidad.
