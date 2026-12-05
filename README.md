@@ -18,7 +18,8 @@ Está hecha con la misma base que el *Cuaderno de la avícola*: el mismo diseño
 3. La **pizarra amarilla** de abajo muestra el costo de materiales, los extras, el **costo total** y el **presupuesto** (costo × 2 + 10 %).
 4. **Boleta**: es lo que ve el cliente, sin tus costos. Se puede compartir de tres formas:
    - **Para captura**: muestra solo la boleta en pantalla completa para tomar un pantallazo.
-   - **Imprimir o PDF**: tamaño A5, solo la boleta.
+   - **Imprimir o PDF**: hoja A4, solo la boleta, con línea de firma «Acepto el presupuesto» (sirve como mini contrato).
+   - La boleta **siempre entra en 1 pantallazo y en 1 hoja**: si hay muchos materiales se compacta sola (y pasa a 2 columnas), sin cambiar el orden ni los números de Armar.
    - **Enviar por WhatsApp**: manda el texto al celular del cliente.
 5. **Guardados**: todos los presupuestos. "Copiar" sirve para un trabajo parecido. Ahí también se cambia la fórmula (× 2, + 10 %), el nombre del negocio y el WhatsApp de la boleta, y están los precios guardados y la copia de seguridad.
 

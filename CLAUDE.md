@@ -16,7 +16,9 @@ Marcelo, de **Estructuras Metálicas Cruz** (estructuras metálicas y drywall, P
 - **Fila de material compacta y numerada** (1, 2, 3… y contador junto a "Materiales"): cerrada = 2 líneas (n° + material · medida · espesor / cantidad − + · precio c/u · importe). Se abre mientras falta medida/espesor, al crear desde la plantilla o con "Cambiar"; se cierra sola al elegir el espesor o con "Listo". El estado abierto (`abiertas`) no se guarda. El resumen de costos por WhatsApp también va numerado (para pedir cotización al proveedor).
 - El precio del acero cambia cada mes: precios con más de 30 días salen punteados ("sugerido") para que se confirmen.
 - El cliente **nunca** ve costos ni ganancia: la boleta solo muestra lo que incluye (sin precios) y el total. Los gastos extra salen en "Incluye" solo si se marcan (por defecto: Transporte y Pintura).
-- La boleta se comparte de tres formas: captura de pantalla (vista "Para captura"), imprimir/PDF (A5) y texto por WhatsApp. Se dejaron las tres para ver cuál le sirve más.
+- La boleta se comparte de tres formas: captura de pantalla (vista "Para captura"), imprimir/PDF (**A4**) y texto por WhatsApp.
+- **Siempre 1 pantallazo y 1 hoja A4** (`ajustarA()`): si no entra, se compacta por escalones (`ajuste-1` compacta → `ajuste-2` lista en 2 columnas que se leen hacia abajo → `zoom` mínimo 0.5). Nunca se agrupa ni se reordena: la boleta mantiene el **mismo orden y número** que Armar (decisión del usuario, para revisar línea por línea).
+- Al imprimir (`beforeprint`, también con Ctrl+P desde cualquier pestaña) la boleta toma la clase `.papel`: medidas en pt/mm para A4 y la línea de firma "Acepto el presupuesto" (firma, DNI, fecha), que solo sale en papel.
 
 ## Convenciones del código
 - JavaScript plano, sin frameworks ni build. Scripts clásicos (no ES modules), para que funcione abriendo `index.html` con file://.

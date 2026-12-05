@@ -3,7 +3,7 @@
  * Cuando cambies cualquier archivo, sube la VERSION para que los
  * celulares descarguen la versión nueva.
  */
-var VERSION = 'cruz-presupuesto-v7';
+var VERSION = 'cruz-presupuesto-v8';
 var ARCHIVOS = [
   './',
   'index.html',

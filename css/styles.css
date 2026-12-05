@@ -880,18 +880,6 @@ body:not([data-vista="armar"]) .pizarra { display: none; }
   .dialogo-fondo { align-items: center; }
 }
 
-/* ---------- Imprimir / Guardar PDF: solo la boleta ---------- */
-@media print {
-  @page { size: A5 portrait; margin: 10mm; }
-  body { background: #fff; padding: 0; }
-  .cabecera, .pizarra, .firma-autor, .aviso, .dialogo-fondo, .captura,
-  #vista-armar, #vista-guardados, #vista-boleta > .bloque { display: none !important; }
-  main { max-width: none; padding: 0; }
-  #vista-boleta { display: block !important; }
-  .boleta { box-shadow: none; border: 1px solid var(--linea); border-radius: 0; }
-  .b-total strong { font-size: 2.25rem; }
-}
-
 /* ---------- Botones ★ MÍO: materiales creados por el usuario ---------- */
 /* Mismo tamaño que los de la plantilla, pero en amarillo de obra con etiqueta. */
 .boton-mio {
@@ -1070,3 +1058,96 @@ body:not([data-vista="armar"]) .pizarra { display: none; }
 /* Íconos de fierro macizo: el perfil va relleno (el tubo, hueco) */
 svg .relleno { fill: var(--acero); stroke: none; }
 .boton-mio.ya svg .relleno { fill: var(--tinta-suave); }
+
+/* ---------- Boleta: número de Armar, firma y ajuste a 1 hoja ---------- */
+.b-detalle li { grid-template-columns: 1.1rem 1.9rem 1fr; }
+.b-n {
+  font-size: .75rem;
+  color: var(--tinta-suave);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  align-self: center;
+}
+.b-firma { display: none; }   /* solo en la hoja impresa */
+
+/* Escalón 1: compacta */
+.boleta.ajuste-1 .b-cabeza { padding: .7rem .9rem .6rem; }
+.boleta.ajuste-1 .b-datos { padding: .5rem .9rem .1rem; gap: .1rem; }
+.boleta.ajuste-1 .b-detalle { padding: .3rem .9rem 0; }
+.boleta.ajuste-1 .b-detalle li { padding: .1rem 0; font-size: .875rem; }
+.boleta.ajuste-1 .b-total { margin-top: .5rem; padding: .4rem .8rem; }
+.boleta.ajuste-1 .b-total strong { font-size: 1.875rem; }
+.boleta.ajuste-1 .b-pagos { margin-top: .35rem; }
+.boleta.ajuste-1 .b-pie { padding-top: .45rem; }
+.boleta.ajuste-1 .b-gracias { margin-top: .4rem; padding: .4rem .9rem .5rem; }
+
+/* Escalón 2: lista en 2 columnas (se lee hacia abajo: el orden no cambia) */
+.boleta.ajuste-2 .b-detalle ul { columns: 2; column-gap: 1.1rem; }
+.boleta.ajuste-2 .b-detalle li { break-inside: avoid; font-size: .8125rem; }
+.boleta.ajuste-2 .b-detalle li { grid-template-columns: 1rem 1.6rem 1fr; gap: .3rem; }
+
+/* ---------- La boleta en papel A4 (al imprimir o guardar PDF) ---------- */
+/* Medidas de imprenta (pt y mm), no de pantalla de celular. */
+.boleta.papel {
+  width: 186mm;               /* A4 (210 mm) menos márgenes de 12 mm */
+  margin: 0;
+  border: .4mm solid var(--linea);
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 10.5pt;
+}
+.boleta.papel .b-cabeza { padding: 6mm 7mm 5mm; border-bottom-width: 1.6mm; }
+.boleta.papel .b-nombre { font-size: 22pt; }
+.boleta.papel .b-rubro { font-size: 10pt; }
+.boleta.papel .b-wsp { font-size: 11pt; }
+.boleta.papel .b-doc { font-size: 8.5pt; }
+.boleta.papel .b-doc strong { font-size: 17pt; }
+.boleta.papel .b-datos { padding: 5mm 7mm 1mm; }
+.boleta.papel .b-datos div { grid-template-columns: 22mm 1fr; }
+.boleta.papel .b-datos dt { font-size: 9pt; }
+.boleta.papel .b-datos dd { font-size: 12pt; }
+.boleta.papel .b-detalle { padding: 3mm 7mm 0; }
+.boleta.papel .b-titulo { font-size: 8.5pt; }
+.boleta.papel .b-detalle li { font-size: 10.5pt; padding: 1.3mm 0; grid-template-columns: 6mm 9mm 1fr; }
+.boleta.papel .b-n { font-size: 8.5pt; }
+.boleta.papel .b-cant { font-size: 11.5pt; }
+.boleta.papel .b-total { margin: 5mm 7mm 0; padding: 3mm 5mm; border-radius: 2mm; }
+.boleta.papel .b-total span { font-size: 11pt; }
+.boleta.papel .b-total strong { font-size: 26pt; }
+.boleta.papel .b-pagos { margin: 3mm 7mm 0; }
+.boleta.papel .b-pagos dt { font-size: 9pt; }
+.boleta.papel .b-pagos dd { font-size: 14pt; }
+.boleta.papel .b-pie { padding: 4mm 7mm 0; font-size: 9pt; }
+.boleta.papel .b-gracias { margin-top: 3mm; padding: 3mm 7mm; font-size: 10.5pt; }
+
+/* Papel compacto (escalones 1 y 2) */
+.boleta.papel.ajuste-1 .b-cabeza { padding: 4mm 7mm 3.5mm; }
+.boleta.papel.ajuste-1 .b-datos { padding: 3mm 7mm 0; }
+.boleta.papel.ajuste-1 .b-detalle li { font-size: 9.5pt; padding: .6mm 0; }
+.boleta.papel.ajuste-1 .b-total { margin-top: 3mm; padding: 2mm 5mm; }
+.boleta.papel.ajuste-1 .b-total strong { font-size: 22pt; }
+.boleta.papel.ajuste-1 .b-firma { margin-top: 5mm; }
+.boleta.papel.ajuste-2 .b-detalle li { font-size: 9pt; grid-template-columns: 5mm 8mm 1fr; }
+
+/* Firma: "Acepto el presupuesto" */
+.boleta.papel .b-firma { display: block; margin: 9mm 7mm 6mm; break-inside: avoid; }
+.b-firma-titulo { font-weight: 700; font-size: 10.5pt; margin-bottom: 13mm; }
+.b-firma-lineas { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6mm; }
+.b-firma-lineas span {
+  padding-top: 1.5mm;
+  border-top: .3mm solid var(--tinta);
+  font-size: 8.5pt;
+  color: var(--tinta-suave);
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body { background: #fff; }
+  body { padding: 0; }
+  .cabecera, .pizarra, .firma-autor, .aviso, .dialogo-fondo, .captura,
+  #vista-armar, #vista-guardados, #vista-boleta > .bloque { display: none !important; }
+  main { max-width: none; margin: 0; padding: 0; }
+  #vista-boleta { display: block !important; }
+  .boleta { break-inside: avoid; }
+}
+.b-detalle li { align-items: baseline; }

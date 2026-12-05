@@ -629,18 +629,20 @@
     if (pr.trabajo) h.push('<div><dt>Trabajo</dt><dd>' + esc(pr.trabajo) + '</dd></div>');
     h.push('</dl>');
 
-    var mats = pr.materiales.filter(function (m) { return calc.num(m.cantidad) > 0; });
+    // Mismo orden y mismo número que en Armar, para revisar línea por línea.
+    var mats = [];
+    pr.materiales.forEach(function (m, i) { if (calc.num(m.cantidad) > 0) mats.push({ m: m, n: i + 1 }); });
     var extras = pr.extras.filter(function (e) { return e.visible && e.nombre; });
     if (aj.mostrarDetalle && (mats.length || extras.length)) {
       h.push('<div class="b-detalle"><p class="b-titulo">Incluye</p><ul>');
-      mats.forEach(function (m) {
-        var l = lineaBoleta(m);
-        h.push('<li><span class="b-cant">' + esc(l.cant) + '</span><span>' + esc(l.texto) + '</span></li>');
+      mats.forEach(function (x) {
+        var l = lineaBoleta(x.m);
+        h.push('<li><span class="b-n">' + x.n + '</span><span class="b-cant">' + esc(l.cant) + '</span><span>' + esc(l.texto) + '</span></li>');
       });
       extras.forEach(function (e) {
-        h.push('<li><span class="b-cant">✓</span><span>' + esc(e.nombre) + '</span></li>');
+        h.push('<li><span class="b-n"></span><span class="b-cant">✓</span><span>' + esc(e.nombre) + '</span></li>');
       });
-      h.push('<li><span class="b-cant">✓</span><span>Mano de obra</span></li>');
+      h.push('<li><span class="b-n"></span><span class="b-cant">✓</span><span>Mano de obra</span></li>');
       h.push('</ul></div>');
     }
 
@@ -658,6 +660,9 @@
       ? 'Precio válido por ' + dias + (dias === 1 ? ' día' : ' días') + ', hasta el ' + esc(fechaLarga(sumarDias(pr.fecha, dias))) + '. '
       : '') + 'El precio del acero puede variar.</p>');
     h.push('<p class="b-gracias">Gracias por su confianza.</p>');
+    // Solo en la hoja impresa: la convierte en un mini contrato.
+    h.push('<div class="b-firma"><p class="b-firma-titulo">Acepto el presupuesto</p>' +
+      '<div class="b-firma-lineas"><span>Firma del cliente</span><span>DNI</span><span>Fecha</span></div></div>');
     return h.join('');
   }
 
@@ -727,7 +732,7 @@
       if (mats.length) {
         l.push('');
         l.push('Incluye:');
-        mats.forEach(function (m) { var x = lineaBoleta(m); l.push('• ' + x.cant + ' ' + x.texto); });
+        mats.forEach(function (m) { var x = lineaBoleta(m); l.push((pr.materiales.indexOf(m) + 1) + '. ' + x.cant + ' ' + x.texto); });
         pr.extras.filter(function (e) { return e.visible && e.nombre; }).forEach(function (e) { l.push('• ' + e.nombre); });
         l.push('• Mano de obra');
       }
@@ -777,6 +782,7 @@
     var v = $('#capturaVista');
     $('#capturaBoleta').innerHTML = '<div class="boleta">' + htmlBoleta() + '</div>';
     v.hidden = false;
+    ajustarCaptura();
     document.body.classList.add('capturando');
     var aviso = $('#capturaAviso');
     aviso.classList.remove('oculto');
@@ -784,6 +790,58 @@
     capturaTimer = setTimeout(function () { aviso.classList.add('oculto'); }, 2500);
     v.focus();
   }
+  // ---------- Ajuste automático: 1 pantallazo / 1 hoja A4 ----------
+  // Si la boleta no entra, se compacta por escalones sin cambiar el orden:
+  // 1) compacta, 2) lista en 2 columnas (se lee hacia abajo), 3) se achica lo justo.
+  var NIVELES = ['', 'ajuste-1', 'ajuste-2'];
+  var A4_ALTO_UTIL_MM = 297 - 2 * 12 - 3; // hoja A4 con márgenes de 12 mm (y 3 mm de holgura)
+
+  function ajustarA(el, alto) {
+    el.style.zoom = '';
+    NIVELES.forEach(function (c) { if (c) el.classList.remove(c); });
+    for (var i = 0; i < NIVELES.length; i++) {
+      if (NIVELES[i]) el.classList.add(NIVELES[i]);
+      if (el.offsetHeight <= alto) return i;
+    }
+    el.style.zoom = String(Math.max(0.5, Math.floor(alto / el.offsetHeight * 100) / 100));
+    return NIVELES.length;
+  }
+
+  function ajustarCaptura() {
+    var el = $('#capturaBoleta .boleta');
+    if (el) ajustarA(el, window.innerHeight - 24);
+  }
+
+  function mmAPx(mm) {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:absolute;visibility:hidden;height:' + mm + 'mm';
+    document.body.appendChild(d);
+    var px = d.offsetHeight;
+    d.remove();
+    return px;
+  }
+
+  // Antes de imprimir: la boleta toma el ancho y las letras de una hoja A4 y se ajusta a su alto.
+  // Funciona aunque se imprima desde otra pestaña (Ctrl+P): la boleta se muestra
+  // un momento para poder medirla y luego vuelve a ocultarse.
+  var boletaOcultaAlImprimir = false;
+  function prepararImpresion() {
+    var el = $('#boleta');
+    var vistaBoleta = $('#vista-boleta');
+    boletaOcultaAlImprimir = vistaBoleta.hidden;
+    vistaBoleta.hidden = false;
+    if (calc.resumen(p(), state.ajustes).costo > 0) el.innerHTML = htmlBoleta();
+    el.classList.add('papel');
+    ajustarA(el, mmAPx(A4_ALTO_UTIL_MM));
+  }
+  function terminarImpresion() {
+    var el = $('#boleta');
+    el.classList.remove('papel', 'ajuste-1', 'ajuste-2');
+    el.style.zoom = '';
+    if (boletaOcultaAlImprimir) $('#vista-boleta').hidden = true;
+    boletaOcultaAlImprimir = false;
+  }
+
   function cerrarCaptura() {
     $('#capturaVista').hidden = true;
     document.body.classList.remove('capturando');
@@ -1005,6 +1063,10 @@
       if (e.key === 'Escape' && !$('#capturaVista').hidden) cerrarCaptura();
     });
     $('#imprimir').addEventListener('click', function () { window.print(); });
+    // También con Ctrl+P o "Imprimir" del navegador
+    window.addEventListener('beforeprint', prepararImpresion);
+    window.addEventListener('afterprint', terminarImpresion);
+    window.addEventListener('resize', function () { if (!$('#capturaVista').hidden) ajustarCaptura(); });
     $('#enviarCliente').addEventListener('click', function (e) {
       if (this.getAttribute('aria-disabled') === 'true') { e.preventDefault(); avisar('Primero agrega materiales y precios.'); }
     });
