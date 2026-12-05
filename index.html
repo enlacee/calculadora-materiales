@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Presupuesto rápido · Cruz</title>
+  <meta name="description" content="Suma tus materiales y gastos, y saca al toque el presupuesto para el cliente. Boleta para captura, PDF o WhatsApp.">
+  <meta name="theme-color" content="#10314F">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-vista="armar">
+
+  <header class="cabecera">
+    <div class="titulo-fila">
+      <div class="titulo">
+        <span class="titulo-texto" id="tNumero">Presupuesto N° 001</span>
+        <span class="titulo-sub" id="tSub"></span>
+      </div>
+      <button type="button" class="boton-nuevo" id="nuevo" aria-label="Empezar un presupuesto nuevo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo
+      </button>
+    </div>
+
+    <nav class="pestanas" aria-label="Secciones">
+      <button type="button" data-vista="armar" aria-current="page">Armar</button>
+      <button type="button" data-vista="boleta">Boleta</button>
+      <button type="button" data-vista="guardados">Guardados <span class="contador" id="contadorGuardados" hidden></span></button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============ ARMAR ============ -->
+    <section class="vista" id="vista-armar" aria-label="Armar el presupuesto">
+
+      <section class="bloque" aria-labelledby="t-cliente">
+        <h2 id="t-cliente">Cliente y trabajo</h2>
+        <div class="campos-dos">
+          <label class="campo">
+            <span>Cliente</span>
+            <input id="cCliente" type="text" autocomplete="off" placeholder="Nombre del cliente">
+          </label>
+          <label class="campo">
+            <span>Celular <small>(opcional)</small></span>
+            <input id="cCelular" type="tel" inputmode="tel" autocomplete="off" placeholder="9xx xxx xxx">
+          </label>
+          <label class="campo campo-ancho">
+            <span>Trabajo</span>
+            <input id="cTrabajo" type="text" autocomplete="off" placeholder="Ej.: Puerta de fierro 2 × 1 m">
+          </label>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-materiales">
+        <div class="bloque-cabeza">
+          <h2 id="t-materiales">Materiales</h2>
+          <p class="bloque-total" id="totMateriales"></p>
+        </div>
+
+        <ul class="lista-materiales" id="listaMateriales"></ul>
+
+        <div class="vacio" id="materialesVacio">
+          <p>Toca un material para agregarlo. Puedes poner el mismo tubo varias veces, con otra medida.</p>
+        </div>
+
+        <div class="agregar">
+          <p class="mini-etiqueta">Agregar material</p>
+          <div class="botones-tipo" id="botonesTipo"></div>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-extras">
+        <div class="bloque-cabeza">
+          <h2 id="t-extras">Gastos extra</h2>
+          <p class="bloque-total" id="totExtras"></p>
+        </div>
+        <ul class="lista-extras" id="listaExtras"></ul>
+        <div class="agregar">
+          <p class="mini-etiqueta">Agregar gasto</p>
+          <div class="chips" id="chipsExtras"></div>
+        </div>
+      </section>
+
+      <section class="bloque acciones-armar">
+        <button type="button" class="boton boton-principal" id="irBoleta">Ver boleta para el cliente</button>
+        <a class="boton boton-suave" id="enviarCostos" href="https://wa.me/" target="_blank" rel="noopener">Enviarme mis costos por WhatsApp</a>
+        <button type="button" class="boton-texto" id="borrarActual">Borrar este presupuesto</button>
+      </section>
+    </section>
+
+    <!-- ============ BOLETA ============ -->
+    <section class="vista" id="vista-boleta" hidden aria-label="Boleta para el cliente">
+      <article class="boleta" id="boleta" aria-label="Presupuesto para el cliente"></article>
+
+      <section class="bloque acciones-boleta">
+        <a class="boton boton-whatsapp" id="enviarCliente" href="https://wa.me/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1z"/></svg>Enviar por WhatsApp
+        </a>
+        <div class="acciones-dos">
+          <button type="button" class="boton boton-suave" id="captura">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>Para captura
+          </button>
+          <button type="button" class="boton boton-suave" id="imprimir">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3"/><rect x="7" y="14" width="10" height="7"/></svg>Imprimir o PDF
+          </button>
+        </div>
+        <p class="ayuda">El cliente solo ve el precio final. Tus costos y tu ganancia no salen en la boleta.</p>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-opciones">
+        <h2 id="t-opciones">Qué muestra la boleta</h2>
+        <label class="interruptor">
+          <input type="checkbox" id="oDetalle">
+          <span>Lista de materiales <small>(sin precios)</small></span>
+        </label>
+        <div class="campos-dos">
+          <label class="campo">
+            <span>Adelanto</span>
+            <span class="con-unidad con-pct"><input id="oAdelanto" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></span>
+          </label>
+          <label class="campo">
+            <span>Precio válido por</span>
+            <span class="con-unidad con-dias"><input id="oValidez" type="text" inputmode="numeric" autocomplete="off" placeholder="7"></span>
+          </label>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ GUARDADOS ============ -->
+    <section class="vista" id="vista-guardados" hidden aria-label="Guardados y ajustes">
+      <section class="bloque" aria-labelledby="t-lista">
+        <h2 id="t-lista">Presupuestos</h2>
+        <p class="ayuda">Se guardan solos. "Copiar" sirve para un trabajo parecido: los precios quedan marcados para que los revises.</p>
+        <ul class="lista-guardados" id="listaGuardados"></ul>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-formula">
+        <h2 id="t-formula">Cómo calculo el presupuesto</h2>
+        <p class="formula">
+          <span>Costo total</span>
+          <span class="formula-op">×</span>
+          <input id="aMult" class="formula-num" type="text" inputmode="decimal" autocomplete="off" aria-label="Multiplicar el costo por">
+          <span class="segmento" role="group" aria-label="Sumar o restar el porcentaje">
+            <button type="button" data-modo="suma" aria-pressed="true" aria-label="Sumar">+</button>
+            <button type="button" data-modo="resta" aria-pressed="false" aria-label="Restar">−</button>
+          </span>
+          <span class="con-unidad con-pct formula-pct"><input id="aPct" class="formula-num" type="text" inputmode="decimal" autocomplete="off" aria-label="Porcentaje del costo"></span>
+          <span>del costo</span>
+        </p>
+        <p class="formula-ejemplo" id="aEjemplo"></p>
+        <label class="interruptor">
+          <input type="checkbox" id="aRedondeo">
+          <span>Redondear el precio final a la decena <small>(S/ 2,104 → S/ 2,110)</small></span>
+        </label>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-negocio">
+        <h2 id="t-negocio">Datos de la boleta</h2>
+        <div class="campos-dos">
+          <label class="campo campo-ancho">
+            <span>Nombre del negocio</span>
+            <input id="nNombre" type="text" autocomplete="organization">
+          </label>
+          <label class="campo campo-ancho">
+            <span>A qué se dedica</span>
+            <input id="nRubro" type="text" autocomplete="off">
+          </label>
+          <label class="campo campo-ancho">
+            <span>WhatsApp del negocio</span>
+            <input id="nWhatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="9xx xxx xxx">
+          </label>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-precios">
+        <h2 id="t-precios">Precios guardados</h2>
+        <p class="ayuda">La app recuerda el último precio de cada material. Como el acero cambia de precio cada mes, revísalos.</p>
+        <ul class="lista-precios" id="listaPrecios"></ul>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-copia">
+        <h2 id="t-copia">Copia de seguridad</h2>
+        <p class="ayuda">Todo se guarda solo en este celular. De vez en cuando guarda una copia y envíatela por WhatsApp o correo.</p>
+        <div class="acciones-dos">
+          <button type="button" class="boton boton-principal" id="exportar">Guardar copia</button>
+          <label class="boton boton-suave">
+            Recuperar copia
+            <input type="file" id="importar" accept="application/json,.json" hidden>
+          </label>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div class="firma-autor" id="firmaAutor"></div>
+
+  <!-- La pizarra: costo y presupuesto, siempre a la vista mientras se arma -->
+  <footer class="pizarra" id="pizarra">
+    <dl class="pizarra-cuentas">
+      <div><dt>Materiales</dt><dd id="pzMateriales">S/ 0.00</dd></div>
+      <div><dt>Extras</dt><dd id="pzExtras">S/ 0.00</dd></div>
+      <div class="pz-costo"><dt>Costo total</dt><dd id="pzCosto">S/ 0.00</dd></div>
+    </dl>
+    <div class="pizarra-resultado">
+      <span class="pizarra-etiqueta">Presupuesto</span>
+      <strong class="pizarra-monto" id="pzPresupuesto">S/ 0.00</strong>
+      <span class="pizarra-detalle" id="pzDetalle"></span>
+    </div>
+    <div class="pizarra-firma" id="firmaPizarra"></div>
+  </footer>
+
+  <!-- Vista para captura de pantalla: solo la boleta, sin botones -->
+  <div class="captura" id="capturaVista" hidden role="dialog" aria-modal="true" aria-label="Boleta para captura de pantalla" tabindex="-1">
+    <div class="captura-boleta" id="capturaBoleta"></div>
+    <p class="captura-aviso" id="capturaAviso">Toma la captura. Toca la pantalla para volver.</p>
+  </div>
+
+  <div id="datalists"></div>
+  <div class="dialogo-fondo" id="dialogo" hidden>
+    <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="dialogoTexto">
+      <p id="dialogoTexto"></p>
+      <div class="dialogo-acciones">
+        <button type="button" class="boton boton-suave" id="dialogoNo">Cancelar</button>
+        <button type="button" class="boton boton-principal" id="dialogoSi">Aceptar</button>
+      </div>
+    </div>
+  </div>
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <template id="tplMaterial">
+    <li class="material">
+      <div class="mat-cabeza">
+        <div class="mat-titulo">
+          <strong class="m-nombre"></strong>
+          <span class="m-unidad"></span>
+        </div>
+        <output class="m-importe">S/ 0.00</output>
+        <button type="button" class="quitar" data-accion="quitar" aria-label="Quitar este material">×</button>
+      </div>
+      <label class="campo m-campo-medida">
+        <span class="m-etiqueta-medida">Medida</span>
+        <input class="m-medida" type="text" autocomplete="off" placeholder="Escribe o elige">
+      </label>
+      <div class="mat-espesor">
+        <span class="mini-etiqueta">Espesor</span>
+        <div class="chips-espesor" role="radiogroup" aria-label="Espesor"></div>
+      </div>
+      <div class="mat-numeros">
+        <div class="campo">
+          <span class="m-etiqueta-cantidad">Cantidad</span>
+          <div class="pasos">
+            <button type="button" data-accion="menos" aria-label="Uno menos">−</button>
+            <input class="m-cantidad" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Cantidad">
+            <button type="button" data-accion="mas" aria-label="Uno más">+</button>
+          </div>
+        </div>
+        <label class="campo">
+          <span>Precio c/u</span>
+          <span class="con-moneda"><input class="m-precio" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></span>
+        </label>
+      </div>
+      <p class="nota-precio" hidden></p>
+    </li>
+  </template>
+
+  <template id="tplExtra">
+    <li class="extra">
+      <input class="e-nombre" type="text" autocomplete="off" placeholder="¿Qué gasto?" aria-label="Gasto">
+      <span class="con-moneda"><input class="e-monto" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Monto"></span>
+      <button type="button" class="quitar" data-accion="quitar" aria-label="Quitar este gasto">×</button>
+    </li>
+  </template>
+
+  <script src="js/calc.js"></script>
+  <script src="js/catalogo.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/anibal-marca.js" data-firma="#firmaPizarra, #firmaAutor"></script>
+</body>
+</html>
