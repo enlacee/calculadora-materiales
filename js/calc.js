@@ -3,13 +3,21 @@
  *
  *   Importe de un material = cantidad × precio unitario
  *   Costo de materiales    = suma de importes
- *   Gastos extra           = transporte + pintura + almuerzo + …
- *   COSTO TOTAL            = materiales + gastos extra
+ *   Mano de obra           = un solo monto
+ *   Gastos extra           = transporte + pintura + andamios + caja chica + …
+ *   COSTO TOTAL            = materiales + mano de obra + gastos extra
  *
- *   PRESUPUESTO AL CLIENTE = costo total × 2  +  10 % del costo total
- *   (ejemplo: costo S/ 1,000 → 1,000 × 2 = 2,000 + 100 = S/ 2,100)
+ *   PRESUPUESTO AL CLIENTE = costo total  +  10 % del costo total
+ *   (ejemplo: materiales 800, mano de obra 500, extras 200 → costo 1,500
+ *    → 1,500 + 150 = S/ 1,650)
+ *   El 10 % es un ADICIONAL (no se llama ganancia): un colchón por alzas del acero, mermas o
+ *   imprevistos. Se saca del costo total, mano de obra incluida (decisión del usuario).
  *
- * El "× 2" y el "10 %" se cambian en Guardados › Cómo calculo el presupuesto.
+ *   A PEDIDO DEL CLIENTE   = lo de "No incluye" que el cliente sí quiere pagar (con precio).
+ *                            No entra al costo total ni lleva el %: se suma al final.
+ *   TOTAL AL CLIENTE       = presupuesto del trabajo + a pedido
+ *
+ * El "10 %" se cambia en Guardados › Cómo calculo el presupuesto (ya no se multiplica × 2).
  * Los montos se redondean a céntimos para evitar errores de decimales.
  */
 (function (A) {
@@ -30,9 +38,8 @@
   // Precio al cliente a partir del costo total, según los ajustes del negocio.
   function precioCliente(costo, aj) {
     aj = aj || {};
-    var mult = num(aj.multiplicador) || 1;
     var pct = num(aj.porcentaje);
-    var base = r2(costo * mult);
+    var base = r2(costo);
     var ajuste = r2(costo * pct / 100) * (aj.modo === 'resta' ? -1 : 1);
     var exacto = r2(base + ajuste);
     var final = aj.redondeo && exacto > 0 ? Math.ceil(exacto / 10) * 10 : exacto;
@@ -49,24 +56,32 @@
 
     materiales = r2(materiales);
     gastos = r2(gastos);
-    var costo = r2(materiales + gastos);
+    var manoObra = r2(p && p.manoObra);
+    var costo = r2(materiales + manoObra + gastos);
     var pc = precioCliente(costo, aj);
     var adelantoPct = aj && aj.adelanto != null ? num(aj.adelanto) : 50;
-    var adelanto = r2(pc.final * adelantoPct / 100);
+    var aPedido = 0;
+    ((p && p.noIncluye) || []).forEach(function (x) { aPedido += num(x.monto); });
+    aPedido = r2(aPedido);
+    var total = r2(pc.final + aPedido);
+    var adelanto = r2(total * adelantoPct / 100);
 
     return {
       materiales: materiales,
       extras: gastos,
       costo: costo,
+      manoObra: manoObra,
       piezas: piezas,
       base: pc.base,
       ajuste: pc.ajuste,
       redondeo: pc.redondeo,
-      presupuesto: pc.final,
-      ganancia: r2(pc.final - costo),
+      trabajo: pc.final,                 // presupuesto del trabajo (costo + %)
+      aPedido: aPedido,                  // lo que el cliente pidió aparte
+      presupuesto: total,                // lo que paga el cliente
+      adicional: pc.ajuste,              // el % sumado (o restado) al costo total
       adelantoPct: adelantoPct,
       adelanto: adelanto,
-      saldo: r2(pc.final - adelanto)
+      saldo: r2(total - adelanto)
     };
   }
 

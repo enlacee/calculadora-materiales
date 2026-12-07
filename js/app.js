@@ -169,6 +169,7 @@
     $('#cCliente').value = pr.cliente;
     $('#cCelular').value = pr.celular;
     $('#cTrabajo').value = pr.trabajo;
+    $('#cManoObra').value = pr.manoObra || '';
 
     var lista = $('#listaMateriales');
     lista.innerHTML = '';
@@ -190,6 +191,25 @@
       $('.quitar', li).setAttribute('aria-label', 'Quitar ' + (e.nombre || 'este gasto'));
       extras.appendChild(li);
     });
+
+    var noInc = $('#listaNoIncluye');
+    noInc.innerHTML = '';
+    pr.noIncluye.forEach(function (x) {
+      var li = $('#tplNoIncluye').content.firstElementChild.cloneNode(true);
+      li.dataset.id = x.id;
+      $('.e-nombre', li).value = x.nombre;
+      $('.e-monto', li).value = x.monto;
+      li.classList.toggle('con-precio', calc.num(x.monto) > 0);
+      $('.quitar', li).setAttribute('aria-label', 'Quitar ' + (x.nombre || 'este ítem'));
+      noInc.appendChild(li);
+    });
+    $('#cNotas').value = pr.notas || '';
+    // Los que ya están se marcan con ✓ (no se duplican).
+    $('#chipsNoIncluye').innerHTML = catalogo.NO_INCLUYE.map(function (n) {
+      var ya = pr.noIncluye.some(function (x) { return x.nombre === n; });
+      return '<button type="button" class="chip' + (ya ? ' chip-ya' : '') + '" data-noinc="' + esc(n) + '"' +
+        (ya ? ' aria-pressed="true"' : '') + '>' + (ya ? '✓ ' : '+ ') + esc(n) + '</button>';
+    }).join('') + '<button type="button" class="chip chip-otro" data-noinc="">+ Otro</button>';
 
     pintarMisMateriales();
     pintarTotales();
@@ -363,28 +383,40 @@
     $('#pzMateriales').textContent = fmtSoles(r.materiales);
     $('#pzExtras').textContent = fmtSoles(r.extras);
     $('#pzCosto').textContent = fmtSoles(r.costo);
+    $('#pzMano').textContent = fmtSoles(r.manoObra);
     $('#pzPresupuesto').textContent = fmtSoles(r.presupuesto);
-    $('#pzDetalle').textContent = r.costo > 0
-      ? textoFormula() + ' · ganas ' + fmtSoles(r.ganancia)
-      : 'Costo ' + textoFormula();
+    // La suma a la vista: costo total + 10 % adicional = presupuesto.
+    $('#pzDetalle').textContent = textoAdicional(r);
     $('#totMateriales').textContent = pr.materiales.length ? fmtSoles(r.materiales) : '';
     var cuenta = $('#cuentaMateriales');
     cuenta.hidden = !pr.materiales.length;
     cuenta.textContent = pr.materiales.length;
     $('#totExtras').textContent = pr.extras.length ? fmtSoles(r.extras) : '';
+    $('#totNoIncluye').textContent = r.aPedido > 0 ? 'A pedido ' + fmtSoles(r.aPedido) : '';
+    var pedido = $('#pzPedido');
+    pedido.hidden = !(r.aPedido > 0);
+    pedido.textContent = '+ a pedido ' + fmtSoles(r.aPedido);
     $('#enviarCostos').href = 'https://wa.me/?text=' + encodeURIComponent(textoCostos());
   }
 
-  function textoFormula() {
-    var aj = state.ajustes;
-    var t = '× ' + fmtNum(calc.num(aj.multiplicador) || 1);
-    if (calc.num(aj.porcentaje)) t += (aj.modo === 'resta' ? ' − ' : ' + ') + fmtNum(calc.num(aj.porcentaje)) + '%';
+  // "Costo total + 10 % adicional (S/ 7.40)". No se llama ganancia: es un colchón
+  // por alzas del acero, mermas o imprevistos (decisión del usuario).
+  function textoAdicional(r) {
+    var pct = calc.num(state.ajustes.porcentaje);
+    if (!pct) return 'Costo total, sin % adicional';
+    var t = 'Costo total ' + (state.ajustes.modo === 'resta' ? '− ' : '+ ') + fmtNum(pct) + ' % adicional';
+    if (r.costo > 0) t += ' (' + fmtSoles(Math.abs(r.adicional)) + ')';
+    if (r.redondeo) t += ' + redondeo';
     return t;
   }
 
   function materialDeFila(li) {
     var id = li && li.dataset.id;
     return p().materiales.find(function (m) { return m.id === id; });
+  }
+  function noIncluyeDeFila(li) {
+    var id = li && li.dataset.id;
+    return p().noIncluye.find(function (x) { return x.id === id; });
   }
   function extraDeFila(li) {
     var id = li && li.dataset.id;
@@ -433,6 +465,51 @@
     if (li) (nombre ? $('.e-monto', li) : $('.e-nombre', li)).focus();
   }
 
+  // "No incluye": un toque y queda en la lista, sin precio. No se repite.
+  function agregarNoIncluye(nombre) {
+    var pr = p();
+    var ya = nombre && pr.noIncluye.find(function (x) { return x.nombre === nombre; });
+    if (ya) {
+      var fila = $('#listaNoIncluye [data-id="' + ya.id + '"]');
+      if (fila) { fila.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('.e-monto', fila).focus({ preventScroll: true }); }
+      avisar(nombre + ' ya está en la lista.');
+      return;
+    }
+    pr.noIncluye.push({ id: store.id(), nombre: nombre || '', monto: '' });
+    guardar();
+    pintarArmar();
+    pintarTitulo();
+    if (!nombre) { var li = $('#listaNoIncluye').lastElementChild; if (li) $('.e-nombre', li).focus(); }
+  }
+
+  function alEscribirNoIncluye(e) {
+    var li = e.target.closest('.extra');
+    var x = noIncluyeDeFila(li);
+    if (!x) return;
+    if (e.target.classList.contains('e-nombre')) x.nombre = e.target.value;
+    else { x.monto = e.target.value; li.classList.toggle('con-precio', calc.num(x.monto) > 0); }
+    guardar();
+    pintarTotales();
+  }
+
+  function alTocarNoIncluye(e) {
+    var b = e.target.closest('[data-accion="quitar"]');
+    var x = noIncluyeDeFila(e.target.closest('.extra'));
+    if (!b || !x) return;
+    var pr = p();
+    var pos = pr.noIncluye.indexOf(x);
+    pr.noIncluye.splice(pos, 1);
+    guardar();
+    pintarArmar();
+    pintarTitulo();
+    avisar('Quitaste ' + (x.nombre || 'el ítem') + '.', function () {
+      pr.noIncluye.splice(pos, 0, x);
+      guardar();
+      pintarArmar();
+      pintarTitulo();
+    });
+  }
+
   function alEscribirCliente() {
     var pr = p();
     pr.cliente = $('#cCliente').value;
@@ -440,6 +517,12 @@
     pr.trabajo = $('#cTrabajo').value;
     guardar();
     pintarTitulo();
+  }
+
+  function alEscribirManoObra() {
+    p().manoObra = $('#cManoObra').value;
+    guardar();
+    pintarTotales();
   }
 
   function alEscribirMaterial(e) {
@@ -633,19 +716,39 @@
     var mats = [];
     pr.materiales.forEach(function (m, i) { if (calc.num(m.cantidad) > 0) mats.push({ m: m, n: i + 1 }); });
     var extras = pr.extras.filter(function (e) { return e.visible && e.nombre; });
-    if (aj.mostrarDetalle && (mats.length || extras.length)) {
+    if (aj.mostrarDetalle && (mats.length || extras.length || r.manoObra > 0)) {
       h.push('<div class="b-detalle"><p class="b-titulo">Incluye</p><ul>');
       mats.forEach(function (x) {
         var l = lineaBoleta(x.m);
         h.push('<li><span class="b-n">' + x.n + '</span><span class="b-cant">' + esc(l.cant) + '</span><span>' + esc(l.texto) + '</span></li>');
       });
+      h.push('<li><span class="b-n"></span><span class="b-cant">✓</span><span>Mano de obra</span></li>');
       extras.forEach(function (e) {
         h.push('<li><span class="b-n"></span><span class="b-cant">✓</span><span>' + esc(e.nombre) + '</span></li>');
       });
-      h.push('<li><span class="b-n"></span><span class="b-cant">✓</span><span>Mano de obra</span></li>');
       h.push('</ul></div>');
     }
 
+    // Lo que el cliente pidió aparte (con su precio) y lo que no incluye (sin precio).
+    var pedido = aPedido(pr), noInc = noIncluidos(pr);
+    if (pedido.length) {
+      h.push('<div class="b-detalle b-pedido"><p class="b-titulo">A pedido del cliente</p><ul>');
+      pedido.forEach(function (x) {
+        h.push('<li><span class="b-n"></span><span class="b-cant">+</span><span class="b-txt"><span>' + esc(x.nombre) +
+          '</span><b class="b-precio">' + fmtSoles(calc.num(x.monto)) + '</b></span></li>');
+      });
+      h.push('</ul></div>');
+    }
+    if (noInc.length) {
+      h.push('<div class="b-no"><p class="b-titulo">No incluye</p><p>' +
+        noInc.map(function (x) { return esc(x.nombre); }).join(' · ') + '</p></div>');
+    }
+
+    if (r.aPedido > 0) {
+      h.push('<dl class="b-subtotales">' +
+        '<div><dt>Trabajo</dt><dd>' + fmtSoles(r.trabajo) + '</dd></div>' +
+        '<div><dt>A pedido del cliente</dt><dd>' + fmtSoles(r.aPedido) + '</dd></div></dl>');
+    }
     h.push('<div class="b-total"><span>Total</span><strong>' + fmtSoles(r.presupuesto) + '</strong></div>');
 
     if (r.adelantoPct > 0 && r.adelantoPct < 100) {
@@ -653,6 +756,10 @@
       h.push('<div><dt>Adelanto (' + fmtNum(r.adelantoPct) + '%)</dt><dd>' + fmtSoles(r.adelanto) + '</dd></div>');
       h.push('<div><dt>Al terminar</dt><dd>' + fmtSoles(r.saldo) + '</dd></div>');
       h.push('</dl>');
+    }
+
+    if (String(pr.notas || '').trim()) {
+      h.push('<div class="b-notas"><p class="b-titulo">Notas</p><p>' + esc(pr.notas.trim()) + '</p></div>');
     }
 
     var dias = Math.round(calc.num(aj.validez));
@@ -666,18 +773,25 @@
     return h.join('');
   }
 
+  function aPedido(pr) {
+    return (pr.noIncluye || []).filter(function (x) { return x.nombre && calc.num(x.monto) > 0; });
+  }
+  function noIncluidos(pr) {
+    return (pr.noIncluye || []).filter(function (x) { return x.nombre && !(calc.num(x.monto) > 0); });
+  }
+
   function pintarBoleta() {
     var pr = p();
     var r = calc.resumen(pr, state.ajustes);
     var boleta = $('#boleta');
-    if (r.costo <= 0) {
+    if (r.presupuesto <= 0) {
       boleta.classList.add('boleta-vacia');
       boleta.innerHTML = '<p class="b-vacia">Todavía no hay nada que cobrar.<br>Agrega materiales y precios en <strong>Armar</strong>.</p>';
     } else {
       boleta.classList.remove('boleta-vacia');
       boleta.innerHTML = htmlBoleta();
     }
-    var sinDatos = r.costo <= 0;
+    var sinDatos = r.presupuesto <= 0;
     $('#captura').disabled = sinDatos;
     $('#imprimir').disabled = sinDatos;
     var wa = $('#enviarCliente');
@@ -729,27 +843,43 @@
     if (pr.trabajo) l.push('Trabajo: ' + pr.trabajo);
     if (aj.mostrarDetalle) {
       var mats = pr.materiales.filter(function (m) { return calc.num(m.cantidad) > 0; });
-      if (mats.length) {
+      var visibles = pr.extras.filter(function (e) { return e.visible && e.nombre; });
+      if (mats.length || visibles.length || r.manoObra > 0) {
         l.push('');
         l.push('Incluye:');
         mats.forEach(function (m) { var x = lineaBoleta(m); l.push((pr.materiales.indexOf(m) + 1) + '. ' + x.cant + ' ' + x.texto); });
-        pr.extras.filter(function (e) { return e.visible && e.nombre; }).forEach(function (e) { l.push('• ' + e.nombre); });
         l.push('• Mano de obra');
+        visibles.forEach(function (e) { l.push('• ' + e.nombre); });
       }
     }
+    var pedido = aPedido(pr), noInc = noIncluidos(pr);
+    if (pedido.length) {
+      l.push('');
+      l.push('A pedido del cliente:');
+      pedido.forEach(function (x) { l.push('+ ' + x.nombre + ': ' + fmtSoles(calc.num(x.monto))); });
+    }
+    if (noInc.length) {
+      l.push('');
+      l.push('No incluye: ' + noInc.map(function (x) { return x.nombre; }).join(', ') + '.');
+    }
     l.push('');
+    if (r.aPedido > 0) {
+      l.push('Trabajo: ' + fmtSoles(r.trabajo));
+      l.push('A pedido del cliente: ' + fmtSoles(r.aPedido));
+    }
     l.push('*TOTAL: ' + fmtSoles(r.presupuesto) + '*');
     if (r.adelantoPct > 0 && r.adelantoPct < 100) {
       l.push('Adelanto (' + fmtNum(r.adelantoPct) + '%): ' + fmtSoles(r.adelanto));
       l.push('Al terminar: ' + fmtSoles(r.saldo));
     }
     var dias = Math.round(calc.num(aj.validez));
-    if (dias > 0) l.push('_Precio válido por ' + dias + (dias === 1 ? ' día' : ' días') + '._');
+    if (String(pr.notas || '').trim()) { l.push(''); l.push('Notas: ' + pr.notas.trim()); }
+    if (dias > 0) { l.push(''); l.push('_Precio válido por ' + dias + (dias === 1 ? ' día' : ' días') + '._'); }
     if (neg.whatsapp) { l.push(''); l.push('WhatsApp: ' + neg.whatsapp); }
     return l.join('\n');
   }
 
-  // Resumen para el dueño: con costos y ganancia. No es para el cliente.
+  // Resumen para el dueño: con costos y el % adicional. No es para el cliente.
   function textoCostos() {
     var pr = p();
     var r = calc.resumen(pr, state.ajustes);
@@ -764,6 +894,10 @@
           ' = ' + fmtSoles(calc.importe(m)));
       });
     }
+    if (r.manoObra > 0) {
+      l.push('');
+      l.push('Mano de obra: ' + fmtSoles(r.manoObra));
+    }
     if (pr.extras.length) {
       l.push('');
       l.push('Gastos extra:');
@@ -771,8 +905,20 @@
     }
     l.push('');
     l.push('Costo total: ' + fmtSoles(r.costo));
-    l.push('Presupuesto (costo ' + textoFormula() + '): ' + fmtSoles(r.presupuesto));
-    l.push('*Ganancia: ' + fmtSoles(r.ganancia) + '*');
+    var pct = calc.num(state.ajustes.porcentaje);
+    if (pct) l.push((state.ajustes.modo === 'resta' ? '− ' : '+ ') + fmtNum(pct) + ' % adicional: ' + fmtSoles(Math.abs(r.adicional)));
+    if (r.redondeo) l.push('+ Redondeo: ' + fmtSoles(r.redondeo));
+    var pedido = aPedido(pr), noInc = noIncluidos(pr);
+    if (pedido.length) {
+      l.push('Presupuesto del trabajo: ' + fmtSoles(r.trabajo));
+      l.push('');
+      l.push('A pedido del cliente (sin el %):');
+      pedido.forEach(function (x) { l.push('+ ' + x.nombre + ': ' + fmtSoles(calc.num(x.monto))); });
+      l.push('*Total al cliente: ' + fmtSoles(r.presupuesto) + '*');
+    } else {
+      l.push('*Presupuesto: ' + fmtSoles(r.presupuesto) + '*');
+    }
+    if (noInc.length) { l.push(''); l.push('No incluye: ' + noInc.map(function (x) { return x.nombre; }).join(', ') + '.'); }
     return l.join('\n');
   }
 
@@ -830,7 +976,7 @@
     var vistaBoleta = $('#vista-boleta');
     boletaOcultaAlImprimir = vistaBoleta.hidden;
     vistaBoleta.hidden = false;
-    if (calc.resumen(p(), state.ajustes).costo > 0) el.innerHTML = htmlBoleta();
+    if (calc.resumen(p(), state.ajustes).presupuesto > 0) el.innerHTML = htmlBoleta();
     el.classList.add('papel');
     ajustarA(el, mmAPx(A4_ALTO_UTIL_MM));
   }
@@ -872,7 +1018,6 @@
     }
 
     var aj = state.ajustes;
-    $('#aMult').value = aj.multiplicador;
     $('#aPct').value = aj.porcentaje;
     $$('.segmento button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.modo === aj.modo)); });
     $('#aRedondeo').checked = !!aj.redondeo;
@@ -889,8 +1034,8 @@
     var aj = state.ajustes;
     var pc = calc.precioCliente(1000, aj);
     var pct = calc.num(aj.porcentaje);
-    var txt = 'Ejemplo: costo S/ 1,000 → 1,000 × ' + fmtNum(calc.num(aj.multiplicador) || 1) + ' = ' + fmtNum(pc.base);
-    if (pct) txt += (aj.modo === 'resta' ? ' − ' : ' + ') + fmtNum(Math.abs(pc.ajuste)) + ' (' + fmtNum(pct) + '%)';
+    var txt = 'Ejemplo: costo total S/ 1,000';
+    if (pct) txt += (aj.modo === 'resta' ? ' − ' : ' + ') + fmtNum(Math.abs(pc.ajuste)) + ' (' + fmtNum(pct) + ' % adicional)';
     txt += ' = ';
     $('#aEjemplo').innerHTML = esc(txt) + '<strong>' + fmtSoles(pc.final) + '</strong>';
   }
@@ -1027,12 +1172,15 @@
       return '<button type="button" class="chip" data-extra="' + esc(n) + '">+ ' + esc(n) + '</button>';
     }).join('') + '<button type="button" class="chip chip-otro" data-extra="">+ Otro gasto</button>';
 
+
     $$('.pestanas button').forEach(function (b) {
       b.addEventListener('click', function () { cambiarVista(b.dataset.vista); });
     });
     $('#nuevo').addEventListener('click', nuevo);
 
     ['#cCliente', '#cCelular', '#cTrabajo'].forEach(function (s) { $(s).addEventListener('input', alEscribirCliente); });
+    $('#cManoObra').addEventListener('input', alEscribirManoObra);
+    $('#cNotas').addEventListener('input', function () { p().notas = this.value; guardar(); });
 
     $('#botonesTipo').addEventListener('click', function (e) {
       var b = e.target.closest('button');
@@ -1040,6 +1188,13 @@
       if (b.dataset.clave) agregarDesdeMis(b.dataset.clave);
       else if (b.dataset.tipo) agregarMaterial(b.dataset.tipo);
     });
+    $('#chipsNoIncluye').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-noinc]');
+      if (b) agregarNoIncluye(b.dataset.noinc);
+    });
+    var ln = $('#listaNoIncluye');
+    ln.addEventListener('input', alEscribirNoIncluye);
+    ln.addEventListener('click', alTocarNoIncluye);
     $('#chipsExtras').addEventListener('click', function (e) {
       var b = e.target.closest('[data-extra]');
       if (b) agregarExtra(b.dataset.extra);
@@ -1089,7 +1244,6 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden' && consolidar()) guardar();
     });
-    $('#aMult').addEventListener('input', function () { state.ajustes.multiplicador = this.value; guardar(); pintarEjemplo(); pintarTotales(); });
     $('#aPct').addEventListener('input', function () { state.ajustes.porcentaje = this.value; guardar(); pintarEjemplo(); pintarTotales(); });
     $$('.segmento button').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1119,7 +1273,7 @@
   function refrescarBoleta() {
     var pr = p();
     var r = calc.resumen(pr, state.ajustes);
-    if (r.costo > 0) $('#boleta').innerHTML = htmlBoleta();
+    if (r.presupuesto > 0) $('#boleta').innerHTML = htmlBoleta();
     $('#enviarCliente').href = enlaceWhatsapp(pr.celular, textoCliente());
   }
 

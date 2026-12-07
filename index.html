@@ -55,7 +55,7 @@
         </div>
       </section>
 
-      <section class="bloque" aria-labelledby="t-materiales">
+      <section class="bloque sec sec-mat" aria-labelledby="t-materiales">
         <div class="bloque-cabeza">
           <h2 id="t-materiales">Materiales <span class="cuenta" id="cuentaMateriales" hidden></span></h2>
           <p class="bloque-total" id="totMateriales"></p>
@@ -73,7 +73,14 @@
         </div>
       </section>
 
-      <section class="bloque" aria-labelledby="t-extras">
+      <section class="bloque sec sec-mano mano-obra" aria-labelledby="t-mano">
+        <div class="mano-fila">
+          <h2 id="t-mano">Mano de obra</h2>
+          <span class="con-moneda"><input id="cManoObra" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-labelledby="t-mano"></span>
+        </div>
+      </section>
+
+      <section class="bloque sec sec-extra" aria-labelledby="t-extras">
         <div class="bloque-cabeza">
           <h2 id="t-extras">Gastos extra</h2>
           <p class="bloque-total" id="totExtras"></p>
@@ -83,6 +90,25 @@
           <p class="mini-etiqueta">Agregar gasto</p>
           <div class="chips" id="chipsExtras"></div>
         </div>
+      </section>
+
+      <section class="bloque sec sec-no" aria-labelledby="t-noincluye">
+        <div class="bloque-cabeza">
+          <h2 id="t-noincluye">No incluye</h2>
+          <p class="bloque-total" id="totNoIncluye"></p>
+        </div>
+        <p class="ayuda ayuda-sec">Sale en la boleta como «No incluye». Si el cliente lo quiere pagar, ponle precio: se suma al total, sin el % adicional.</p>
+        <ul class="lista-extras lista-noincluye" id="listaNoIncluye"></ul>
+        <div class="agregar">
+          <p class="mini-etiqueta">Agregar</p>
+          <div class="chips" id="chipsNoIncluye"></div>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-notas">
+        <h2 id="t-notas">Notas para el cliente <small>(opcional)</small></h2>
+        <textarea id="cNotas" class="notas" rows="3" autocomplete="off" aria-labelledby="t-notas"
+          placeholder="Ej.: Plazo de entrega: 7 días. Garantía: 6 meses en soldadura."></textarea>
       </section>
 
       <section class="bloque acciones-armar">
@@ -108,7 +134,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3"/><rect x="7" y="14" width="10" height="7"/></svg>Imprimir o PDF
           </button>
         </div>
-        <p class="ayuda">El cliente solo ve el precio final. Tus costos y tu ganancia no salen en la boleta.</p>
+        <p class="ayuda">El cliente solo ve el precio final. Tus costos y el % adicional no salen en la boleta.</p>
       </section>
 
       <section class="bloque" aria-labelledby="t-opciones">
@@ -140,16 +166,15 @@
 
       <section class="bloque" aria-labelledby="t-formula">
         <h2 id="t-formula">Cómo calculo el presupuesto</h2>
+        <p class="ayuda">Al costo total se le suma un % adicional: un colchón por si sube el acero, por mermas o imprevistos. Para un trabajo especial puedes subirlo (ej.: 30 %).</p>
         <p class="formula">
           <span>Costo total</span>
-          <span class="formula-op">×</span>
-          <input id="aMult" class="formula-num" type="text" inputmode="decimal" autocomplete="off" aria-label="Multiplicar el costo por">
           <span class="segmento" role="group" aria-label="Sumar o restar el porcentaje">
             <button type="button" data-modo="suma" aria-pressed="true" aria-label="Sumar">+</button>
             <button type="button" data-modo="resta" aria-pressed="false" aria-label="Restar">−</button>
           </span>
-          <span class="con-unidad con-pct formula-pct"><input id="aPct" class="formula-num" type="text" inputmode="decimal" autocomplete="off" aria-label="Porcentaje del costo"></span>
-          <span>del costo</span>
+          <span class="con-unidad con-pct formula-pct"><input id="aPct" class="formula-num" type="text" inputmode="decimal" autocomplete="off" aria-label="Porcentaje adicional sobre el costo total"></span>
+          <span>adicional</span>
         </p>
         <p class="formula-ejemplo" id="aEjemplo"></p>
         <label class="interruptor">
@@ -201,14 +226,16 @@
   <!-- La pizarra: costo y presupuesto, siempre a la vista mientras se arma -->
   <footer class="pizarra" id="pizarra">
     <dl class="pizarra-cuentas">
-      <div><dt>Materiales</dt><dd id="pzMateriales">S/ 0.00</dd></div>
-      <div><dt>Extras</dt><dd id="pzExtras">S/ 0.00</dd></div>
+      <div class="pz-sec pz-mat"><dt>Materiales</dt><dd id="pzMateriales">S/ 0.00</dd></div>
+      <div class="pz-sec pz-mano"><dt>Mano de obra</dt><dd id="pzMano">S/ 0.00</dd></div>
+      <div class="pz-sec pz-extra"><dt>Extras</dt><dd id="pzExtras">S/ 0.00</dd></div>
       <div class="pz-costo"><dt>Costo total</dt><dd id="pzCosto">S/ 0.00</dd></div>
     </dl>
     <div class="pizarra-resultado">
       <span class="pizarra-etiqueta">Presupuesto</span>
       <strong class="pizarra-monto" id="pzPresupuesto">S/ 0.00</strong>
       <span class="pizarra-detalle" id="pzDetalle"></span>
+      <span class="pizarra-detalle pizarra-pedido" id="pzPedido" hidden></span>
     </div>
     <div class="pizarra-firma" id="firmaPizarra"></div>
   </footer>
@@ -265,6 +292,14 @@
       </div>
       <p class="m-unidad"></p>
       <p class="nota-precio" hidden></p>
+    </li>
+  </template>
+
+  <template id="tplNoIncluye">
+    <li class="extra no-incluye">
+      <input class="e-nombre" type="text" autocomplete="off" placeholder="¿Qué no incluye?" aria-label="Qué no incluye">
+      <span class="con-moneda"><input class="e-monto" type="text" inputmode="decimal" autocomplete="off" placeholder="Sin precio" aria-label="Precio si el cliente lo pide"></span>
+      <button type="button" class="quitar" data-accion="quitar" aria-label="Quitar">×</button>
     </li>
   </template>
 

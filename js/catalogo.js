@@ -58,11 +58,17 @@
   ];
 
   // Gastos extra más comunes (botones de "Agregar rápido").
-  var EXTRAS = ['Transporte', 'Pintura', 'Almuerzo y gaseosa', 'Soldadura y discos', 'Ayudante'];
+  var EXTRAS = ['Transporte', 'Pintura', 'Andamios y escaleras', 'Soldadura y discos', 'Ayudante', 'Caja chica'];
 
   function tipo(id) {
     return TIPOS.find(function (t) { return t.id === id; }) || TIPOS[TIPOS.length - 1];
   }
 
-  A.catalogo = { TIPOS: TIPOS, EXTRAS: EXTRAS, tipo: tipo };
+  // Lo que una obra metálica normalmente NO incluye (botones de "No incluye").
+  // Sin precio: sale en la boleta como "No incluye". Con precio: el cliente lo
+  // pidió y se suma al total (sin el % adicional).
+  // Solo los más comunes (decisión del usuario); lo demás va con "+ Otro".
+  var NO_INCLUYE = ['Chapa', 'Jaladores', 'Vidrio o policarbonato'];
+
+  A.catalogo = { TIPOS: TIPOS, EXTRAS: EXTRAS, NO_INCLUYE: NO_INCLUYE, tipo: tipo };
 })(window.Cruz = window.Cruz || {});

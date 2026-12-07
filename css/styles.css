@@ -24,6 +24,14 @@
   --obra-claro: #FFF6D6;
   --acero: #5B7286;      /* íconos de perfiles */
   --verde: #1F7A4D;      /* WhatsApp */
+
+  /* Un color por sección que suma plata. Se repite en la pizarra para
+     ver de dónde sale cada número (mismo color = misma cosa). */
+  --sec-mat: #2C6A9A;    /* materiales: azul acero */
+  --sec-mano: #C2560F;   /* mano de obra: naranja soldadura */
+  --sec-extra: #7A4C9C;  /* gastos extra: morado */
+  --sec-no: #5E6B78;     /* no incluye: gris pizarra (por defecto no suma) */
+  --sec-pedido: #1F7A6B; /* lo que el cliente pidió aparte: verde azulado */
   --rojo: #A3271C;
 
   --letra: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -205,7 +213,7 @@ main {
   margin-bottom: .15rem;
 }
 /* 16 px como mínimo: con menos, el iPhone hace zoom al tocar el campo. */
-.campo input, .e-nombre, .e-monto, .formula-num {
+.campo input, .e-nombre, .e-monto, .formula-num, .mano-fila input {
   width: 100%;
   min-height: var(--toque);
   padding: .4rem .6rem;
@@ -214,7 +222,7 @@ main {
   background: #fff;
   font-size: 1rem;
 }
-.campo input:focus, .e-nombre:focus, .e-monto:focus, .formula-num:focus {
+.campo input:focus, .e-nombre:focus, .e-monto:focus, .formula-num:focus, .mano-fila input:focus {
   outline: none;
   border-color: var(--tinta);
   box-shadow: 0 0 0 3px rgba(16, 49, 79, .18);
@@ -393,6 +401,59 @@ input.sugerido {
 
 .nota-precio { font-size: .8125rem; color: #7A5B00; }
 
+/* ---------- Secciones con color ---------- */
+.sec-mat { --sec: var(--sec-mat); }
+.sec-mano { --sec: var(--sec-mano); }
+.sec-extra { --sec: var(--sec-extra); }
+.sec-no { --sec: var(--sec-no); }
+.sec {
+  border-left: 5px solid var(--sec);
+  background: #fff;
+  background: color-mix(in srgb, var(--sec) 4%, #fff);
+}
+.sec h2::before {
+  content: '';
+  display: inline-block;
+  width: .7rem;
+  height: .7rem;
+  margin-right: .45rem;
+  border-radius: .15rem;
+  background: var(--sec);
+  vertical-align: .05em;
+}
+
+/* ---------- No incluye y notas ---------- */
+.ayuda-sec { margin: -.35rem 0 .6rem; font-size: .875rem; }
+.no-incluye .e-monto::placeholder { font-family: var(--letra); font-weight: 400; font-size: .9375rem; }
+/* Con precio: el cliente lo pidió. Se marca para que se note. */
+.no-incluye.con-precio .e-monto { border-color: var(--sec-pedido); background: #EAF6F3; }
+.no-incluye.con-precio .e-nombre { border-color: var(--sec-pedido); }
+.notas {
+  display: block;
+  width: 100%;
+  margin-top: .5rem;
+  min-height: 5rem;
+  padding: .5rem .6rem;
+  border: 1.5px solid var(--linea);
+  border-radius: .55rem;
+  background: #fff;
+  font: inherit;
+  font-size: 1rem;
+  color: inherit;
+  resize: vertical;
+}
+.notas:focus { outline: none; border-color: var(--tinta); box-shadow: 0 0 0 3px rgba(16, 49, 79, .18); }
+
+/* ---------- Mano de obra: una sola fila ---------- */
+.mano-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.mano-fila .con-moneda { flex: 0 1 10rem; }
+.mano-fila input { text-align: right; }
+
 /* ---------- Gastos extra ---------- */
 .extra {
   display: grid;
@@ -414,6 +475,7 @@ input.sugerido {
 }
 .chip:hover { border-color: var(--tinta); }
 .chip-otro { background: #fff; border-style: dashed; }
+.chip-ya { background: #fff; border-color: var(--sec-no); color: var(--tinta-suave); }
 
 .vacio {
   border: 1.5px dashed var(--linea);
@@ -637,6 +699,34 @@ a.boton { text-decoration: none; }
   font-variant-numeric: tabular-nums;
 }
 
+/* A pedido del cliente: con su precio a la derecha */
+.b-txt { display: flex; justify-content: space-between; gap: .5rem; min-width: 0; }
+.b-precio {
+  font-family: var(--letra-numeros);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.b-pedido .b-cant { color: var(--sec-pedido); }
+/* No incluye: una sola línea, para que entre en 1 hoja */
+.b-no { padding: .5rem 1rem 0; }
+.b-no p:last-child { padding-top: .25rem; font-size: .9375rem; }
+/* Trabajo + a pedido, justo encima del total */
+.b-subtotales { margin: .8rem 1rem 0; display: grid; gap: .15rem; }
+.b-subtotales div { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.b-subtotales dt { font-size: .875rem; color: var(--tinta-suave); }
+.b-subtotales dd {
+  margin: 0;
+  font-family: var(--letra-numeros);
+  font-weight: 600;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+.b-subtotales + .b-total { margin-top: .35rem; }
+.b-notas { padding: .6rem 1rem 0; }
+.b-notas p:last-child { padding-top: .25rem; font-size: .9375rem; white-space: pre-line; }
+
 .b-pie { padding: .75rem 1rem 0; font-size: .8125rem; color: var(--tinta-suave); }
 .b-gracias {
   margin-top: .6rem;
@@ -780,6 +870,18 @@ body:not([data-vista="armar"]) .pizarra { display: none; }
   font-size: 1.0625rem;
   font-variant-numeric: tabular-nums;
 }
+.pizarra-cuentas .pz-sec dt::before {
+  content: '';
+  display: inline-block;
+  width: .55rem;
+  height: .55rem;
+  margin-right: .35rem;
+  border-radius: .12rem;
+  vertical-align: .05em;
+}
+.pizarra-cuentas .pz-mat dt::before { background: var(--sec-mat); }
+.pizarra-cuentas .pz-mano dt::before { background: var(--sec-mano); }
+.pizarra-cuentas .pz-extra dt::before { background: var(--sec-extra); }
 .pizarra-cuentas .pz-costo { border-top: 1px solid rgba(16, 49, 79, .35); padding-top: .1rem; }
 .pizarra-cuentas .pz-costo dt { font-weight: 700; }
 .pizarra-cuentas .pz-costo dd { font-weight: 700; }
@@ -802,6 +904,7 @@ body:not([data-vista="armar"]) .pizarra { display: none; }
   font-variant-numeric: tabular-nums;
 }
 .pizarra-detalle { display: block; font-size: .75rem; min-height: 1.1em; }
+.pizarra-pedido { font-weight: 600; min-height: 0; }
 
 .pizarra-firma {
   grid-column: 1 / -1;
@@ -1118,6 +1221,13 @@ svg .relleno { fill: var(--acero); stroke: none; }
 .boleta.papel .b-pagos dt { font-size: 9pt; }
 .boleta.papel .b-pagos dd { font-size: 14pt; }
 .boleta.papel .b-pie { padding: 4mm 7mm 0; font-size: 9pt; }
+.boleta.papel .b-precio { font-size: 11pt; }
+.boleta.papel .b-no, .boleta.papel .b-notas { padding: 3mm 7mm 0; }
+.boleta.papel .b-no p:last-child, .boleta.papel .b-notas p:last-child { font-size: 10pt; padding-top: 1mm; }
+.boleta.papel .b-subtotales { margin: 4mm 7mm 0; }
+.boleta.papel .b-subtotales dt { font-size: 9.5pt; }
+.boleta.papel .b-subtotales dd { font-size: 12pt; }
+.boleta.papel .b-subtotales + .b-total { margin-top: 2mm; }
 .boleta.papel .b-gracias { margin-top: 3mm; padding: 3mm 7mm; font-size: 10.5pt; }
 
 /* Papel compacto (escalones 1 y 2) */

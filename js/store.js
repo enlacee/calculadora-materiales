@@ -5,14 +5,17 @@
  * {
  *   version: 1,
  *   negocio: { nombre, rubro, whatsapp },
- *   ajustes: { multiplicador: '2', porcentaje: '10', modo: 'suma'|'resta', redondeo: false,
+ *   ajustes: { porcentaje: '10', modo: 'suma'|'resta', redondeo: false,
  *              adelanto: '50', validez: '7', mostrarDetalle: true },
  *   contador: 7,               // último número de presupuesto usado
  *   actual: 'id',              // presupuesto abierto
  *   presupuestos: {
  *     'id': { id, numero, fecha: '2026-12-04', cliente, celular, trabajo,
  *             materiales: [{ id, tipo, medida, espesor, cantidad, precio, sugerido }],
- *             extras: [{ id, nombre, monto }] }
+ *             manoObra: '0.00' (texto, un solo monto),
+ *             extras: [{ id, nombre, monto }],
+ *             noIncluye: [{ id, nombre, monto }],   // monto vacío = no incluye; con monto = a pedido
+ *             notas: 'texto libre para el cliente' }
  *   },
  *   // "Mis materiales": cada combinación completa que se usó, con su último precio
  *   precios: { 'cuadrado|1"|1.5 mm': { tipo, medida, espesor, precio: '45', fecha: '2026-12-04', usos: 3 } },
@@ -34,7 +37,7 @@
     return {
       version: 1,
       negocio: { nombre: 'Estructuras Metálicas Cruz', rubro: 'Estructuras metálicas y drywall', whatsapp: '' },
-      ajustes: { multiplicador: '2', porcentaje: '10', modo: 'suma', redondeo: false,
+      ajustes: { porcentaje: '10', modo: 'suma', redondeo: false,
         adelanto: '50', validez: '7', mostrarDetalle: true },
       contador: 0,
       actual: null,
@@ -52,6 +55,13 @@
     var r = Object.assign(base, s);
     r.negocio = Object.assign(nuevoEstado().negocio, s.negocio || {});
     r.ajustes = Object.assign(nuevoEstado().ajustes, s.ajustes || {});
+    // Presupuestos de antes de "No incluye" y "Notas".
+    Object.keys(r.presupuestos).forEach(function (k) {
+      var p = r.presupuestos[k];
+      if (!Array.isArray(p.noIncluye)) p.noIncluye = [];
+      if (p.notas == null) p.notas = '';
+    });
+    delete r.ajustes.multiplicador; // ya no se multiplica × 2 (decisión del usuario, 2026-12-07)
     return r;
   }
 
@@ -97,7 +107,8 @@
 
   // ---------- presupuestos ----------
   function vacio(p) {
-    return !p || (!norm(p.cliente) && !norm(p.trabajo) && !p.materiales.length && !p.extras.length);
+    return !p || (!norm(p.cliente) && !norm(p.trabajo) && !p.materiales.length && !p.extras.length && !norm(p.manoObra) &&
+      !(p.noIncluye || []).length && !norm(p.notas));
   }
 
   function nuevoPresupuesto(state) {
@@ -106,7 +117,7 @@
     if (abierto && vacio(abierto)) { abierto.fecha = hoy(); return abierto; }
     state.contador = (state.contador || 0) + 1;
     var p = { id: id(), numero: state.contador, fecha: hoy(), cliente: '', celular: '', trabajo: '',
-      materiales: [], extras: [] };
+      materiales: [], manoObra: '', extras: [], noIncluye: [], notas: '' };
     state.presupuestos[p.id] = p;
     state.actual = p.id;
     return p;
@@ -133,6 +144,8 @@
     p.fecha = hoy();
     p.materiales.forEach(function (m) { m.id = id(); m.sugerido = !!m.precio; });
     p.extras.forEach(function (e) { e.id = id(); });
+    p.noIncluye = (p.noIncluye || []).map(function (x) { return Object.assign({}, x, { id: id() }); });
+    if (p.notas == null) p.notas = '';
     state.presupuestos[p.id] = p;
     state.actual = p.id;
     return p;
